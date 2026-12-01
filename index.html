@@ -1,1280 +1,1707 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Circuit Schematic Evolution</title>
-    <!-- Tailwind CSS for UI controls and overlays -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;600;700&display=swap');
-        body {
-            font-family: 'Fira Code', monospace;
-            background-color: #080c14;
-            color: #94a3b8;
-            overflow: hidden;
-            user-select: none;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BitFit — Scheda Palestra & Statistiche</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
         }
-        /* Grid background pattern */
-        .blueprint-bg {
-            background-color: #0b0f19;
-            background-image: 
-                linear-gradient(rgba(14, 165, 233, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(14, 165, 233, 0.05) 1px, transparent 1px),
-                linear-gradient(rgba(14, 165, 233, 0.02) 5px, transparent 5px),
-                linear-gradient(90deg, rgba(14, 165, 233, 0.02) 5px, transparent 5px);
-            background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
-            background-position: -1px -1px, -1px -1px, -1px -1px, -1px -1px;
-        }
-        canvas {
-            touch-action: none;
-        }
-        /* Custom scrollbars */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0b0f19; }
-        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #334155; }
-    </style>
+      }
+    }
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #qrcode-container img, #qrcode-container canvas {
+      margin: 0 auto;
+      border-radius: 16px;
+      padding: 14px;
+      background: #ffffff;
+    }
+  </style>
 </head>
-<body class="blueprint-bg h-screen w-screen flex flex-col justify-between relative overflow-hidden">
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 pb-24">
 
-    <!-- Top Blueprint Header -->
-    <header class="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 pointer-events-none">
-        <div class="bg-slate-900/80 backdrop-blur border border-cyan-500/30 p-3 rounded-lg shadow-lg pointer-events-auto flex items-center gap-3">
-            <div class="w-3 h-3 rounded-full bg-cyan-400 animate-pulse"></div>
-            <div>
-                <h1 class="text-sm font-bold text-cyan-400 tracking-wider uppercase">Project: Logic Graph Schematic</h1>
-                <p class="text-xs text-slate-400" id="status-text">Phase 1: Basic Closed Wire Loop</p>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 w-max max-w-[90vw]">
+    <div id="toast-inner" class="bg-emerald-500 text-slate-950 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+      <span id="toast-icon">✓</span>
+      <span id="toast-msg">Operazione completata</span>
+    </div>
+  </div>
+
+  <!-- Header Pulito -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-[480px] mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-md shadow-emerald-500/20">
+          B
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base tracking-tight text-white leading-tight">BitFit</h1>
+          <p id="header-today-label" class="text-[11px] text-slate-400 capitalize">Oggi</p>
+        </div>
+      </div>
+
+      <!-- Riepilogo rapido calorie di oggi -->
+      <div class="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span class="text-xs text-slate-400">Oggi:</span>
+        <span id="header-today-kcal" class="text-xs font-extrabold text-emerald-400">0 kcal</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area (Max 480px mobile-first) -->
+  <main class="max-w-[480px] mx-auto px-4 pt-4">
+
+    <!-- ==================== TAB 1: SCHEDA ==================== -->
+    <section id="tab-scheda" class="space-y-4">
+
+      <!-- Selettore 3 Settimane + Copia nella prossima -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2 space-y-2">
+        <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl">
+          <button onclick="selectWeek(0)" id="week-btn-0" class="py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+            Scorsa
+          </button>
+          <button onclick="selectWeek(1)" id="week-btn-1" class="py-2 px-2 rounded-lg text-xs font-bold transition bg-slate-800 text-white shadow-sm">
+            Corrente
+          </button>
+          <button onclick="selectWeek(2)" id="week-btn-2" class="py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+            Prossima
+          </button>
+        </div>
+
+        <!-- Barra info settimana & Copia nella prossima -->
+        <div class="flex items-center justify-between px-2 py-1">
+          <div class="text-xs text-slate-400">
+            Completati: <span id="week-progress-text" class="font-bold text-emerald-400">0/0</span>
+          </div>
+          <button id="btn-copy-next-week" onclick="copyToNextWeek()" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 active:scale-95 transition flex items-center gap-1">
+            <span>Copia nella prossima</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra dei 7 Giorni della Settimana (Giorno per giorno, niente "Tutti") -->
+      <div class="grid grid-cols-7 gap-1.5" id="day-filters">
+        <!-- Popolato via JS -->
+      </div>
+
+      <!-- Intestazione Giorno Selezionato -->
+      <div class="flex items-center justify-between pt-1">
+        <div class="flex items-center gap-2">
+          <h2 id="selected-day-title" class="text-base font-bold text-white">Lunedì</h2>
+          <span id="selected-day-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">
+            Incompleto
+          </span>
+        </div>
+        <span id="selected-day-subtitle" class="text-xs text-slate-400">Riposo</span>
+      </div>
+
+      <!-- Lista Esercizi del Giorno oppure Giorno di Riposo -->
+      <div id="exercise-list" class="space-y-3">
+        <!-- Popolato via JS -->
+      </div>
+
+      <!-- Bottone Aggiungi Esercizio -->
+      <div class="pt-1">
+        <button onclick="openExerciseModal()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm transition shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+          <span>Aggiungi esercizio</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CONDIVIDI QR ==================== -->
+    <section id="tab-qr" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center space-y-4">
+        <div>
+          <span id="share-week-badge" class="inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+            Scheda: Settimana Corrente
+          </span>
+          <h2 class="text-lg font-bold text-white mt-2">Passa la scheda a un amico</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Fai scansionare il QR Code oppure invia il link. Funziona subito senza registrazione.
+          </p>
+        </div>
+
+        <!-- QR Code Grande e Nitido -->
+        <div class="flex justify-center py-1">
+          <div id="qrcode-container" class="bg-white p-3 rounded-2xl shadow-xl inline-block"></div>
+        </div>
+
+        <!-- Stringa Compatta Copiabile -->
+        <div class="text-left space-y-1.5">
+          <label class="text-xs font-medium text-slate-400">Codice scheda</label>
+          <input id="base64-output" type="text" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 focus:outline-none select-all" />
+        </div>
+
+        <!-- Bottoni Copia -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="copyShareText('code')" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-semibold text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span>Copia Codice</span>
+          </button>
+          <button onclick="copyShareText('link')" class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            <span>Copia Link</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Importa Scheda Ricevuta -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">Importa scheda ricevuta</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Incolla il codice o il link ricevuto da un amico e scegli dove salvarlo.</p>
+        </div>
+
+        <textarea id="import-input" rows="2" placeholder="Incolla qui il codice o il link..." class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl p-3 text-xs text-slate-200 placeholder-slate-600 focus:outline-none"></textarea>
+
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-xs text-slate-400 shrink-0">Salva in:</label>
+          <select id="import-target-week" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:outline-none">
+            <option value="1">Settimana Corrente</option>
+            <option value="2">Prossima Settimana</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="importFromInput()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold text-xs py-3 rounded-xl transition">
+            Carica scheda
+          </button>
+          <button onclick="resetToSamplePlan()" class="px-3.5 py-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 text-xs rounded-xl transition">
+            Ripristina demo
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: STATISTICHE & GRAFICI ==================== -->
+    <section id="tab-stats" class="hidden space-y-4">
+
+      <!-- Selettore Intervallo Temporale (7G / 14G / 30G) -->
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Statistiche</h2>
+        <div class="inline-flex bg-slate-900 border border-slate-800 p-1 rounded-xl">
+          <button onclick="setStatsRange(7)" id="range-btn-7" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">7G</button>
+          <button onclick="setStatsRange(14)" id="range-btn-14" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white shadow-sm transition">14G</button>
+          <button onclick="setStatsRange(30)" id="range-btn-30" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">30G</button>
+        </div>
+      </div>
+
+      <!-- GRAFICO 1: CALORIE BRUCIATE AL GIORNO -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Calorie bruciate al giorno</h3>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Media: <span id="stat-avg-kcal" class="text-slate-200 font-semibold">0 kcal</span>
+            </p>
+          </div>
+          <div class="text-right bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5 rounded-xl">
+            <div class="text-[10px] font-medium text-emerald-300">Oggi</div>
+            <div id="stat-today-kcal" class="text-sm font-extrabold text-emerald-400">0 kcal</div>
+          </div>
+        </div>
+
+        <!-- Canvas Chart.js Calorie -->
+        <div class="relative w-full h-48 pt-1">
+          <canvas id="calories-chart"></canvas>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
+          <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span>Oggi</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span>Allenamento</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700 inline-block"></span>Riposo</span>
+          </div>
+          <span id="stat-active-days" class="font-semibold text-slate-300">0 gg attivi</span>
+        </div>
+      </div>
+
+      <!-- GRAFICO 2: PESO CORPOREO -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Peso corporeo</h3>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Attuale: <span id="stat-current-weight" class="text-white font-bold">--</span>
+              <span id="stat-weight-delta" class="ml-1.5 text-[11px] font-semibold"></span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Canvas Chart.js Peso -->
+        <div class="relative w-full h-44 pt-1">
+          <canvas id="weight-chart"></canvas>
+        </div>
+
+        <!-- Campo Rapido "+ Registra peso oggi" -->
+        <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+          <input id="weight-input" type="number" step="0.1" min="30" max="250" placeholder="Es. 76.8" class="w-28 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs text-white text-center font-semibold focus:outline-none" />
+          <button onclick="addBodyWeightToday()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 active:scale-98 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition shadow-md shadow-emerald-500/20">
+            + Registra peso oggi
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 3: CONDIVIDI QR ==================== -->
+    <section id="tab-qr" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center space-y-4">
+        <div>
+          <span id="share-week-badge" class="inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+            Scheda: Settimana Corrente
+          </span>
+          <h2 class="text-lg font-bold text-white mt-2">Passa la scheda a un amico</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Fai scansionare il QR Code oppure invia il link. Funziona subito senza registrazione.
+          </p>
+        </div>
+
+        <!-- QR Code Grande e Nitido -->
+        <div class="flex justify-center py-1">
+          <div id="qrcode-container" class="bg-white p-3 rounded-2xl shadow-xl inline-block"></div>
+        </div>
+
+        <!-- Stringa Compatta Copiabile -->
+        <div class="text-left space-y-1.5">
+          <label class="text-xs font-medium text-slate-400">Codice scheda</label>
+          <input id="base64-output" type="text" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 focus:outline-none select-all" />
+        </div>
+
+        <!-- Bottoni Copia -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="copyShareText('code')" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-semibold text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span>Copia Codice</span>
+          </button>
+          <button onclick="copyShareText('link')" class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            <span>Copia Link</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Importa Scheda Ricevuta -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">Importa scheda ricevuta</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Incolla il codice o il link ricevuto da un amico e scegli dove salvarlo.</p>
+        </div>
+
+        <textarea id="import-input" rows="2" placeholder="Incolla qui il codice o il link..." class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl p-3 text-xs text-slate-200 placeholder-slate-600 focus:outline-none"></textarea>
+
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-xs text-slate-400 shrink-0">Salva in:</label>
+          <select id="import-target-week" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:outline-none">
+            <option value="1">Settimana Corrente</option>
+            <option value="2">Prossima Settimana</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="importFromInput()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold text-xs py-3 rounded-xl transition">
+            Carica scheda
+          </button>
+          <button onclick="resetToSamplePlan()" class="px-3.5 py-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 text-xs rounded-xl transition">
+            Ripristina demo
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== BOTTOM NAVIGATION BAR (3 TAB) ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800">
+    <div class="max-w-[480px] mx-auto grid grid-cols-3 px-2 py-1.5">
+      <button onclick="switchTab('scheda')" data-tab="scheda" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span class="text-[11px] font-semibold mt-0.5">Scheda</span>
+      </button>
+
+      <button onclick="switchTab('stats')" data-tab="stats" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[11px] font-semibold mt-0.5">Statistiche</span>
+      </button>
+
+      <button onclick="switchTab('qr')" data-tab="qr" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+        <span class="text-[11px] font-semibold mt-0.5">Condividi</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL CONFERMA ELIMINAZIONE ESERCIZIO ==================== -->
+  <div id="delete-confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-[380px] rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div id="delete-modal-icon" class="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 shrink-0 flex items-center justify-center font-extrabold text-lg">
+          !
+        </div>
+        <div class="space-y-1">
+          <h3 class="text-base font-bold text-white">Sei sicuro?</h3>
+          <p id="delete-modal-desc" class="text-xs text-slate-300 leading-relaxed">
+            Vuoi davvero eliminare questo esercizio dalla scheda?
+          </p>
+          <p id="delete-modal-done-warning" class="hidden text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 mt-2">
+            Attenzione: questo esercizio risulta già completato (spuntato). Eliminandolo rimuoverai anche il completamento registrato.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="closeDeleteModal()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition">
+          Annulla
+        </button>
+        <button type="button" onclick="confirmDeleteExercise()" class="py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs transition shadow-md shadow-rose-500/25">
+          Elimina
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL AGGIUNGI / MODIFICA ESERCIZIO ==================== -->
+  <div id="exercise-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-800 w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-white">Nuovo esercizio</h3>
+        <button onclick="closeExerciseModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Giorno -->
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-1.5">Giorno</label>
+        <div class="grid grid-cols-7 gap-1" id="modal-day-selector">
+          <!-- Popolato via JS -->
+        </div>
+      </div>
+
+      <!-- Menu a Cascata: Gruppo Muscolare -> Esercizio -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Gruppo muscolare</label>
+          <select id="modal-category" onchange="onCategoryChange()" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
+            <!-- Popolato via JS -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Esercizio</label>
+          <select id="modal-exercise" onchange="onExerciseOrEquipChange()" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
+            <!-- Popolato via JS -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Attrezzo -->
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-1">Attrezzo</label>
+        <select id="modal-equipment" onchange="onExerciseOrEquipChange()" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
+          <!-- Popolato via JS -->
+        </select>
+      </div>
+
+      <!-- Parametri Numerici Contestuali -->
+      <div class="grid grid-cols-3 gap-2.5 pt-1">
+        <!-- Serie -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 text-center">
+          <div class="text-[11px] font-medium text-slate-400">Serie</div>
+          <div class="flex items-center justify-between mt-1.5">
+            <button type="button" onclick="stepVal('sets', -1, 1, 15)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">-</button>
+            <span id="val-sets" class="text-sm font-bold text-white">3</span>
+            <button type="button" onclick="stepVal('sets', 1, 1, 15)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">+</button>
+          </div>
+        </div>
+
+        <!-- Ripetizioni o Minuti -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 text-center">
+          <div id="label-reps" class="text-[11px] font-medium text-slate-400">Ripetizioni</div>
+          <div class="flex items-center justify-between mt-1.5">
+            <button type="button" onclick="stepVal('reps', -1, 1, 60)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">-</button>
+            <span id="val-reps" class="text-sm font-bold text-white">10</span>
+            <button type="button" onclick="stepVal('reps', 1, 1, 60)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">+</button>
+          </div>
+        </div>
+
+        <!-- Peso (kg) o Livello/Velocità -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 text-center">
+          <div id="label-weight" class="text-[11px] font-medium text-slate-400">Peso (kg)</div>
+          <div class="flex items-center justify-between mt-1.5">
+            <button type="button" onclick="stepVal('weight', -2, 0, 255)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">-</button>
+            <input id="input-weight" type="number" min="0" max="255" value="40" onchange="syncWeightInput()" class="w-11 bg-transparent text-sm font-bold text-emerald-400 text-center focus:outline-none" />
+            <button type="button" onclick="stepVal('weight', 2, 0, 255)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">+</button>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="saveExerciseFromModal()" class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-98 text-slate-950 font-bold text-sm py-3.5 rounded-2xl transition shadow-lg shadow-emerald-500/20">
+        Salva nella scheda
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. TASSONOMIA & COSTANTI SCHEMA BINARIO (32 BIT PER ESERCIZIO + 1B HEADER)
+     * ============================================================================
+     */
+    const SCHEMA_VERSION = 2; // 4 bit
+    const MAX_EXERCISES = 15; // 4 bit (0..15)
+
+    const WEEK_LABELS = ['Settimana Scorsa', 'Settimana Corrente', 'Prossima Settimana'];
+
+    const DAYS = [
+      { short: 'lun', label: 'Lun', full: 'Lunedì' },
+      { short: 'mar', label: 'Mar', full: 'Martedì' },
+      { short: 'mer', label: 'Mer', full: 'Mercoledì' },
+      { short: 'gio', label: 'Gio', full: 'Giovedì' },
+      { short: 'ven', label: 'Ven', full: 'Venerdì' },
+      { short: 'sab', label: 'Sab', full: 'Sabato' },
+      { short: 'dom', label: 'Dom', full: 'Domenica' }
+    ]; // 3 bit (0..6)
+
+    const TAXONOMY = [
+      {
+        name: 'Petto',
+        badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        exercises: ['Panca piana', 'Panca inclinata', 'Croci', 'Dip alle parallele', 'Piegamenti', 'Chest press', 'Pullover']
+      },
+      {
+        name: 'Dorso',
+        badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        exercises: ['Lat machine', 'Rematore', 'Trazioni', 'Pulley basso', 'Hyperextension', 'Stacco da terra']
+      },
+      {
+        name: 'Gambe',
+        badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        exercises: ['Squat', 'Leg press', 'Leg extension', 'Leg curl', 'Affondi', 'Calf raise', 'Hip thrust']
+      },
+      {
+        name: 'Spalle',
+        badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+        exercises: ['Military press', 'Alzate laterali', 'Alzate frontali', 'Face pull', 'Shoulder press', 'Arnold press']
+      },
+      {
+        name: 'Braccia',
+        badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        exercises: ['Curl bicipiti', 'Curl a martello', 'French press', 'Pushdown tricipiti', 'Curl concentrato', 'Dip su panca']
+      },
+      {
+        name: 'Core',
+        badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+        exercises: ['Plank', 'Crunch', 'Leg raise', 'Russian twist', 'Ab wheel', 'Crunch ai cavi']
+      },
+      {
+        name: 'Cardio',
+        badge: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+        exercises: ['Corsa', 'Camminata in salita', 'Vogata', 'Bici', 'Ellittica', 'Salto corda']
+      }
+    ]; // 3 bit Categoria (0..6), 4 bit Esercizio (0..15)
+
+    const EQUIPMENT = [
+      'Bilanciere',
+      'Manubri',
+      'Macchina / Cavi',
+      'Corpo libero',
+      'Tapis roulant',
+      'Cyclette',
+      'Vogatore',
+      'Kettlebell'
+    ]; // 3 bit (0..7)
+
+    function isCardioMode(catIdx, equipIdx) {
+      return catIdx === 6 || equipIdx === 4 || equipIdx === 5 || equipIdx === 6;
+    }
+
+    /**
+     * Stima realistica delle calorie bruciate per singolo esercizio
+     */
+    function estimateExerciseCalories(ex) {
+      if (isCardioMode(ex.cat, ex.equip)) {
+        const levelFactor = 1 + (ex.weight || 5) * 0.045;
+        return Math.round(ex.sets * ex.reps * 8.5 * levelFactor);
+      }
+      const catMultiplier = ex.cat === 2 ? 1.35 : (ex.cat === 1 || ex.cat === 0 ? 1.15 : 1.0);
+      const loadFactor = 1 + (ex.weight || 0) * 0.008;
+      return Math.round(ex.sets * (14 + ex.reps * 1.1 * loadFactor) * catMultiplier);
+    }
+
+    /**
+     * ============================================================================
+     * 2. ENCODER / DECODER BINARIO COMPATTO (32 BIT PER ESERCIZIO + 1 BYTE HEADER)
+     * Layout 32-bit:
+     * [31..29] Day (3 bit) | [28..26] Cat (3 bit) | [25..22] ExId (4 bit)
+     * [21..19] Equip (3 bit) | [18..15] Sets (4 bit) | [14..9] Reps/Min (6 bit)
+     * [8..1] Weight/Level (8 bit) | [0] Done (1 bit)
+     * ============================================================================
+     */
+    function packExerciseToUint32(ex) {
+      const day    = (ex.day & 0x07) << 29;
+      const cat    = (ex.cat & 0x07) << 26;
+      const exId   = (ex.exId & 0x0F) << 22;
+      const equip  = (ex.equip & 0x07) << 19;
+      const sets   = (ex.sets & 0x0F) << 15;
+      const reps   = (ex.reps & 0x3F) << 9;
+      const weight = (ex.weight & 0xFF) << 1;
+      const done   = (ex.done ? 1 : 0);
+      return (day | cat | exId | equip | sets | reps | weight | done) >>> 0;
+    }
+
+    function unpackUint32ToExercise(val) {
+      return {
+        day:    (val >>> 29) & 0x07,
+        cat:    (val >>> 26) & 0x07,
+        exId:   (val >>> 22) & 0x0F,
+        equip:  (val >>> 19) & 0x07,
+        sets:   (val >>> 15) & 0x0F,
+        reps:   (val >>> 9) & 0x3F,
+        weight: (val >>> 1) & 0xFF,
+        done:   Boolean(val & 0x01)
+      };
+    }
+
+    function encodePlanToBase64(plan) {
+      const count = Math.min(plan.length, MAX_EXERCISES);
+      const buffer = new Uint8Array(1 + count * 4);
+      buffer[0] = ((SCHEMA_VERSION & 0x0F) << 4) | (count & 0x0F);
+
+      for (let i = 0; i < count; i++) {
+        const packed = packExerciseToUint32(plan[i]);
+        const offset = 1 + i * 4;
+        buffer[offset]     = (packed >>> 24) & 0xFF;
+        buffer[offset + 1] = (packed >>> 16) & 0xFF;
+        buffer[offset + 2] = (packed >>> 8) & 0xFF;
+        buffer[offset + 3] = packed & 0xFF;
+      }
+
+      let binaryStr = '';
+      for (let i = 0; i < buffer.length; i++) {
+        binaryStr += String.fromCharCode(buffer[i]);
+      }
+      return btoa(binaryStr)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    }
+
+    function decodeBase64ToPlan(inputStr) {
+      let cleanStr = inputStr.trim();
+      if (cleanStr.includes('#plan=')) {
+        cleanStr = cleanStr.split('#plan=')[1].split('&')[0];
+      } else if (cleanStr.includes('plan=')) {
+        cleanStr = cleanStr.split('plan=')[1].split('&')[0];
+      }
+
+      let b64 = cleanStr.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4 !== 0) b64 += '=';
+
+      const binaryStr = atob(b64);
+      if (binaryStr.length < 1) throw new Error('Codice vuoto');
+
+      const bytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+
+      const version = (bytes[0] >>> 4) & 0x0F;
+      const count = bytes[0] & 0x0F;
+
+      if (version !== SCHEMA_VERSION) {
+        throw new Error('Formato codice non compatibile');
+      }
+      if (bytes.length < 1 + count * 4) {
+        throw new Error('Codice incompleto');
+      }
+
+      const decoded = [];
+      for (let i = 0; i < count; i++) {
+        const offset = 1 + i * 4;
+        const val = (
+          ((bytes[offset] << 24) >>> 0) |
+          (bytes[offset + 1] << 16) |
+          (bytes[offset + 2] << 8) |
+          bytes[offset + 3]
+        ) >>> 0;
+        const ex = unpackUint32ToExercise(val);
+        if (ex.day < DAYS.length && ex.cat < TAXONOMY.length && ex.exId < TAXONOMY[ex.cat].exercises.length) {
+          decoded.push(ex);
+        }
+      }
+      return decoded;
+    }
+
+    /**
+     * ============================================================================
+     * 3. STORICO MENSILE MOCK_HISTORY_JSON (30 GIORNI REALISTICI) & HELPER DATE
+     * ============================================================================
+     */
+    function toLocalISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayDayIndex() {
+      const jsDay = new Date().getDay(); // 0 = Dom, 1 = Lun ... 6 = Sab
+      return jsDay === 0 ? 6 : jsDay - 1; // 0 = Lun ... 6 = Dom
+    }
+
+    function getDateForCurrentWeekDay(dayIdx) {
+      const now = new Date();
+      const todayIdx = getTodayDayIndex();
+      const diff = dayIdx - todayIdx;
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+      return toLocalISODate(target);
+    }
+
+    // Costruisce 30 giorni di storico realistico ancorati alla data reale del dispositivo
+    function buildMockHistoryJSON() {
+      const pattern = [
+        { kcal: 420, weight: 78.6 }, // -29 gg
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 510, weight: null },
+        { kcal: 360, weight: 78.4 },
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 580, weight: null },
+        { kcal: 0,   weight: 78.3 }, // riposo
+        { kcal: 440, weight: null },
+        { kcal: 310, weight: null },
+        { kcal: 0,   weight: 78.1 }, // riposo
+        { kcal: 540, weight: null },
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 610, weight: 77.9 },
+        { kcal: 290, weight: null },
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 470, weight: 77.7 },
+        { kcal: 390, weight: null },
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 530, weight: 77.5 },
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 480, weight: null },
+        { kcal: 340, weight: 77.4 },
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 560, weight: null },
+        { kcal: 410, weight: 77.2 },
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 495, weight: 77.1 },
+        { kcal: 0,   weight: null }, // riposo
+        { kcal: 380, weight: 77.0 }, // ieri
+        { kcal: 0,   weight: 76.9 }  // oggi (verrà sovrascritto live dalle spunte della scheda)
+      ];
+
+      const now = new Date();
+      return pattern.map((entry, i) => {
+        const daysAgo = (pattern.length - 1) - i;
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+        return {
+          date: toLocalISODate(d),
+          kcal: entry.kcal,
+          weight: entry.weight
+        };
+      });
+    }
+
+    const MOCK_HISTORY_JSON = buildMockHistoryJSON();
+
+    /**
+     * ============================================================================
+     * 4. DATI DEMO SETTIMANALI (CON GIORNI PASSATI INCOMPLETI PER MOSTRARE IL "!")
+     * ============================================================================
+     */
+    function buildSampleWeeks() {
+      const todayIdx = getTodayDayIndex();
+
+      // Settimana Scorsa: lascia intenzionalmente 1 giorno incompleto (es. Venerdì) per mostrare il "!" rosso
+      const prevWeek = [
+        { day: 0, cat: 0, exId: 0, equip: 0, sets: 4, reps: 8,  weight: 68, done: true },
+        { day: 0, cat: 3, exId: 1, equip: 1, sets: 4, reps: 12, weight: 10, done: true },
+        { day: 2, cat: 1, exId: 0, equip: 2, sets: 4, reps: 10, weight: 52, done: true },
+        { day: 4, cat: 2, exId: 0, equip: 0, sets: 4, reps: 8,  weight: 85, done: true },
+        { day: 4, cat: 6, exId: 0, equip: 4, sets: 1, reps: 20, weight: 9,  done: false } // Incompleto -> ven!
+      ];
+
+      // Settimana Corrente: programma su Lun, Mar, Mer, Ven, Sab
+      // I giorni precedenti a oggi hanno almeno un esercizio non spuntato per mostrare subito il "!" rosso
+      const currWeek = [
+        // Lunedì
+        { day: 0, cat: 0, exId: 0, equip: 0, sets: 4, reps: 8,  weight: 70, done: true },
+        { day: 0, cat: 0, exId: 1, equip: 1, sets: 3, reps: 10, weight: 24, done: todayIdx === 0 ? true : false },
+        { day: 0, cat: 3, exId: 1, equip: 1, sets: 4, reps: 12, weight: 10, done: true },
+        // Martedì
+        { day: 1, cat: 6, exId: 1, equip: 4, sets: 1, reps: 25, weight: 8,  done: todayIdx === 1 ? true : false },
+        { day: 1, cat: 5, exId: 0, equip: 3, sets: 3, reps: 45, weight: 0,  done: true },
+        // Mercoledì
+        { day: 2, cat: 1, exId: 0, equip: 2, sets: 4, reps: 10, weight: 55, done: todayIdx >= 2 },
+        { day: 2, cat: 1, exId: 1, equip: 0, sets: 3, reps: 8,  weight: 60, done: false },
+        // Venerdì
+        { day: 4, cat: 2, exId: 0, equip: 0, sets: 4, reps: 8,  weight: 90, done: false },
+        { day: 4, cat: 2, exId: 1, equip: 2, sets: 3, reps: 12, weight: 120, done: false },
+        // Sabato
+        { day: 5, cat: 4, exId: 0, equip: 0, sets: 3, reps: 10, weight: 30, done: false },
+        { day: 5, cat: 6, exId: 2, equip: 6, sets: 1, reps: 20, weight: 7,  done: false }
+      ];
+
+      return [prevWeek, currWeek, []];
+    }
+
+    /**
+     * ============================================================================
+     * 5. STATO APPLICAZIONE & PERSISTENZA OFFLINE
+     * ============================================================================
+     */
+    let weeksData = [[], [], []];
+    let selectedWeek = 1; // 0 = Scorsa, 1 = Corrente, 2 = Prossima
+    let selectedDay = getTodayDayIndex();
+    let editingIndex = null;
+    let pendingDeleteIndex = null;
+    let modalState = { day: 0, sets: 3, reps: 10, weight: 40 };
+
+    let historyLog = []; // Array di { date: 'YYYY-MM-DD', kcal: number, weight: number|null }
+    let statsRangeDays = 14;
+    let caloriesChartInstance = null;
+    let weightChartInstance = null;
+
+    const WEEKS_STORAGE_KEY = 'bitfit_weeks_v3';
+    const HISTORY_STORAGE_KEY = 'bitfit_history_v3';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHeaderDateLabel();
+      initModalDropdowns();
+      loadHistoryFromStorage();
+
+      // Carica settimane salvate localmente o demo
+      const savedWeeks = localStorage.getItem(WEEKS_STORAGE_KEY);
+      if (savedWeeks) {
+        try {
+          const parsed = JSON.parse(savedWeeks);
+          weeksData = [
+            decodeBase64ToPlan(parsed[0] || ''),
+            decodeBase64ToPlan(parsed[1] || ''),
+            decodeBase64ToPlan(parsed[2] || '')
+          ];
+        } catch {
+          weeksData = buildSampleWeeks();
+        }
+      } else {
+        weeksData = buildSampleWeeks();
+      }
+
+      // Apertura automatica su Settimana Corrente e giorno reale della settimana
+      selectedWeek = 1;
+      selectedDay = getTodayDayIndex();
+
+      // Se l'app viene aperta con #plan=... importa nella Settimana Corrente
+      const hash = window.location.hash;
+      if (hash && hash.includes('plan=')) {
+        try {
+          const imported = decodeBase64ToPlan(hash);
+          weeksData[1] = imported;
+          selectedWeek = 1;
+          selectedDay = imported.length > 0 ? imported[0].day : getTodayDayIndex();
+          showToast('Scheda condivisa caricata!');
+        } catch {
+          showToast('Link non valido', true);
+        }
+      }
+
+      renderAll();
+    });
+
+    function updateHeaderDateLabel() {
+      const now = new Date();
+      const formatted = now.toLocaleDateString('it-IT', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short'
+      });
+      document.getElementById('header-today-label').textContent = formatted;
+    }
+
+    function loadHistoryFromStorage() {
+      const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            historyLog = parsed;
+            return;
+          }
+        } catch {}
+      }
+      historyLog = MOCK_HISTORY_JSON.map(item => ({ ...item }));
+      saveHistoryToStorage();
+    }
+
+    function saveHistoryToStorage() {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyLog));
+    }
+
+    /**
+     * Sincronizza le calorie calcolate dagli esercizi spuntati nella Settimana Corrente
+     * con il registro storico giornaliero (incluso il giorno odierno)
+     */
+    function syncCurrentWeekCaloriesToHistory() {
+      const todayISO = toLocalISODate(new Date());
+      const todayIdx = getTodayDayIndex();
+      const currWeek = weeksData[1];
+
+      for (let d = 0; d <= todayIdx; d++) {
+        const dayISO = getDateForCurrentWeekDay(d);
+        const dayExercises = currWeek.filter(e => e.day === d);
+        const burnedKcal = dayExercises
+          .filter(e => e.done)
+          .reduce((sum, e) => sum + estimateExerciseCalories(e), 0);
+
+        let entry = historyLog.find(h => h.date === dayISO);
+        if (!entry) {
+          entry = { date: dayISO, kcal: burnedKcal, weight: null };
+          historyLog.push(entry);
+          historyLog.sort((a, b) => a.date.localeCompare(b.date));
+        } else {
+          // Aggiorna sempre oggi; per i giorni precedenti della settimana corrente aggiorna se ci sono esercizi spuntati
+          if (dayISO === todayISO || burnedKcal > 0) {
+            entry.kcal = burnedKcal;
+          }
+        }
+      }
+
+      const todayEntry = historyLog.find(h => h.date === todayISO);
+      const todayKcal = todayEntry ? todayEntry.kcal : 0;
+      document.getElementById('header-today-kcal').textContent = `${todayKcal} kcal`;
+
+      saveHistoryToStorage();
+    }
+
+    function saveAllWeeksLocally() {
+      const encodedWeeks = weeksData.map(w => encodePlanToBase64(w));
+      localStorage.setItem(WEEKS_STORAGE_KEY, JSON.stringify(encodedWeeks));
+      try {
+        history.replaceState(null, '', '#plan=' + encodedWeeks[selectedWeek]);
+      } catch {}
+      return encodedWeeks[selectedWeek];
+    }
+
+    function renderAll() {
+      const activeEncoded = saveAllWeeksLocally();
+      syncCurrentWeekCaloriesToHistory();
+      renderWeekSelector();
+      renderDayFilters();
+      renderExerciseList();
+      renderQRAndShare(activeEncoded);
+      renderStats();
+    }
+
+    /**
+     * ============================================================================
+     * 6. NAVIGAZIONE SETTIMANE & COPIA NELLA PROSSIMA
+     * ============================================================================
+     */
+    function selectWeek(weekIdx) {
+      selectedWeek = weekIdx;
+      selectedDay = weekIdx === 1 ? getTodayDayIndex() : 0;
+      renderAll();
+    }
+
+    function renderWeekSelector() {
+      [0, 1, 2].forEach(idx => {
+        const btn = document.getElementById('week-btn-' + idx);
+        if (idx === selectedWeek) {
+          btn.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-slate-800 text-white shadow-sm';
+        } else {
+          btn.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+        }
+      });
+
+      const currentList = weeksData[selectedWeek];
+      const doneCount = currentList.filter(e => e.done).length;
+      document.getElementById('week-progress-text').textContent = `${doneCount}/${currentList.length}`;
+
+      const copyBtn = document.getElementById('btn-copy-next-week');
+      if (selectedWeek < 2 && currentList.length > 0) {
+        copyBtn.classList.remove('hidden');
+      } else {
+        copyBtn.classList.add('hidden');
+      }
+    }
+
+    function copyToNextWeek() {
+      if (selectedWeek >= 2) return;
+      const source = weeksData[selectedWeek];
+      if (source.length === 0) {
+        showToast('Nessun esercizio da copiare', true);
+        return;
+      }
+
+      const targetIdx = selectedWeek + 1;
+      weeksData[targetIdx] = source.map(ex => ({ ...ex, done: false }));
+      selectedWeek = targetIdx;
+      renderAll();
+      showToast(`Scheda copiata in ${WEEK_LABELS[targetIdx]}!`);
+    }
+
+    /**
+     * ============================================================================
+     * 7. BARRA 7 GIORNI, SEGNALAZIONE "!" ROSSO & LISTA ESERCIZI
+     * ============================================================================
+     */
+    function isDayPastAndIncomplete(weekIdx, dayIdx) {
+      const dayExercises = weeksData[weekIdx].filter(e => e.day === dayIdx);
+      if (dayExercises.length === 0) return false;
+      const hasIncomplete = dayExercises.some(e => !e.done);
+      if (!hasIncomplete) return false;
+
+      if (weekIdx === 0) return true; // Tutta la settimana scorsa è passata
+      if (weekIdx === 1 && dayIdx < getTodayDayIndex()) return true; // Giorni precedenti a oggi nella settimana corrente
+      return false;
+    }
+
+    function isExerciseInPastDay(weekIdx, dayIdx) {
+      if (weekIdx === 0) return true;
+      if (weekIdx === 1 && dayIdx < getTodayDayIndex()) return true;
+      return false;
+    }
+
+    function selectDay(dayIdx) {
+      selectedDay = dayIdx;
+      renderDayFilters();
+      renderExerciseList();
+    }
+
+    function renderDayFilters() {
+      const container = document.getElementById('day-filters');
+      const weekPlan = weeksData[selectedWeek];
+      const todayIdx = getTodayDayIndex();
+
+      container.innerHTML = DAYS.map((d, idx) => {
+        const dayExercises = weekPlan.filter(e => e.day === idx);
+        const hasExercises = dayExercises.length > 0;
+        const allDone = hasExercises && dayExercises.every(e => e.done);
+        const pastIncomplete = isDayPastAndIncomplete(selectedWeek, idx);
+        const isSelected = selectedDay === idx;
+        const isToday = selectedWeek === 1 && idx === todayIdx;
+
+        // Pallino stato sotto il nome del giorno
+        let dotHtml = '<span class="w-1.5 h-1.5 rounded-full bg-transparent mt-1"></span>';
+        if (allDone) {
+          dotHtml = `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-emerald-400'} mt-1"></span>`;
+        } else if (hasExercises) {
+          dotHtml = `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-indigo-400'} mt-1"></span>`;
+        }
+
+        // Punto esclamativo rosso se il giorno passato ha esercizi non spuntati
+        const alertHtml = pastIncomplete
+          ? `<span class="font-black text-rose-500 ml-0.5">!</span>`
+          : '';
+
+        const ringClass = isToday && !isSelected ? 'ring-1 ring-emerald-500/50' : '';
+
+        return `
+          <button onclick="selectDay(${idx})"
+            class="flex flex-col items-center justify-center py-2 rounded-xl text-xs font-bold transition ${ringClass} ${
+              isSelected
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                : 'bg-slate-900 text-slate-300 border border-slate-800 hover:text-white'
+            }">
+            <span class="tracking-tight">${d.short}${alertHtml}</span>
+            ${dotHtml}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderExerciseList() {
+      const weekPlan = weeksData[selectedWeek];
+      const dayItems = weekPlan
+        .map((item, idx) => ({ ...item, originalIndex: idx }))
+        .filter(item => item.day === selectedDay);
+
+      const pastIncomplete = isDayPastAndIncomplete(selectedWeek, selectedDay);
+
+      document.getElementById('selected-day-title').textContent = DAYS[selectedDay].full;
+      document.getElementById('selected-day-badge').classList.toggle('hidden', !pastIncomplete);
+
+      const totalDayKcal = dayItems
+        .filter(e => e.done)
+        .reduce((sum, e) => sum + estimateExerciseCalories(e), 0);
+
+      document.getElementById('selected-day-subtitle').textContent =
+        dayItems.length === 0
+          ? 'Riposo'
+          : `${dayItems.filter(e => e.done).length}/${dayItems.length} · ${totalDayKcal} kcal`;
+
+      const listEl = document.getElementById('exercise-list');
+
+      // Stato Giorno di Riposo
+      if (dayItems.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-slate-900/70 border border-slate-800/80 rounded-3xl p-8 text-center space-y-2.5">
+            <div class="w-12 h-12 rounded-2xl bg-slate-800/80 text-emerald-400 mx-auto flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
             </div>
-        </div>
+            <h3 class="text-base font-bold text-white">Giorno di riposo</h3>
+            <p class="text-xs text-slate-400 max-w-[250px] mx-auto leading-relaxed">
+              Nessun esercizio in programma per ${DAYS[selectedDay].full.toLowerCase()}. Recupera le energie o aggiungi una sessione.
+            </p>
+          </div>
+        `;
+        return;
+      }
 
-        <div class="bg-slate-900/80 backdrop-blur border border-slate-700/50 p-2 rounded-lg shadow-lg pointer-events-auto flex items-center gap-2">
-            <button id="btn-zoom-in" class="p-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded border border-slate-700 transition font-bold" title="Zoom In">+</button>
-            <button id="btn-zoom-out" class="p-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded border border-slate-700 transition font-bold" title="Zoom Out">-</button>
-            <button id="btn-reset-view" class="p-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded border border-slate-700 transition text-xs font-bold px-3">RESET VIEW</button>
-        </div>
-    </header>
+      // Card Esercizi con Spunta Grande
+      listEl.innerHTML = dayItems.map(ex => {
+        const catObj = TAXONOMY[ex.cat];
+        const exName = catObj.exercises[ex.exId];
+        const equipName = EQUIPMENT[ex.equip];
+        const cardio = isCardioMode(ex.cat, ex.equip);
+        const kcal = estimateExerciseCalories(ex);
+        const canMoveToToday = !ex.done && isExerciseInPastDay(selectedWeek, ex.day);
 
-    <!-- Canvas Container -->
-    <main class="w-full h-full relative cursor-grab active:cursor-grabbing" id="canvas-container">
-        <canvas id="schematicCanvas" class="w-full h-full block"></canvas>
-    </main>
-
-    <!-- Node Hover Card / Upgrade Modal Sidebar -->
-    <div id="hover-card" class="absolute bottom-6 left-6 z-10 w-80 bg-slate-900/90 backdrop-blur-md border border-cyan-500/40 p-4 rounded-xl shadow-2xl transition-all duration-200 transform translate-y-4 opacity-0 pointer-events-none">
-        <div class="flex justify-between items-start mb-2">
-            <span id="card-type" class="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800">Node Component</span>
-            <span id="card-tier" class="text-[10px] text-amber-400 font-semibold">Tier 1</span>
-        </div>
-        <h3 id="card-title" class="text-base font-bold text-slate-100 mb-1">Component Name</h3>
-        <p id="card-desc" class="text-xs text-slate-300 leading-relaxed mb-3">Description of the module evolution and structural changes.</p>
-        
-        <div id="card-prereq-container" class="mb-3 hidden">
-            <div class="text-[10px] uppercase tracking-wider text-rose-400 font-semibold mb-1">Prerequisites Required:</div>
-            <ul id="card-prereq-list" class="text-xs text-rose-300/80 list-disc list-inside"></ul>
-        </div>
-
-        <div id="card-action-prompt" class="text-xs font-bold text-cyan-400 bg-cyan-950/50 p-2 rounded border border-cyan-800/50 text-center animate-pulse">
-            Click Node to Evolve Component
-        </div>
-    </div>
-
-    <!-- Late Game Telemetry Controller Pad (Appears when RF Controller is unlocked) -->
-    <div id="remote-controller" class="absolute bottom-6 right-6 z-10 bg-slate-900/90 backdrop-blur-md border border-amber-500/40 p-4 rounded-xl shadow-2xl transition-all duration-500 opacity-0 pointer-events-none translate-y-10">
-        <div class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-            <span>RF Telemetry Link</span>
-            <span id="rf-status" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-        </div>
-        <div class="grid grid-cols-3 gap-2 w-36 h-36 mx-auto">
-            <div></div>
-            <button id="btn-up" class="bg-slate-800 hover:bg-cyan-600 border border-slate-600 active:bg-cyan-400 text-cyan-300 rounded-lg font-bold flex items-center justify-center text-lg shadow-md transition">▲</button>
-            <div></div>
-            <button id="btn-left" class="bg-slate-800 hover:bg-cyan-600 border border-slate-600 active:bg-cyan-400 text-cyan-300 rounded-lg font-bold flex items-center justify-center text-lg shadow-md transition">◄</button>
-            <div class="bg-slate-950 border border-cyan-900/50 rounded-lg flex items-center justify-center text-[9px] text-cyan-500 font-bold">MATRIX</div>
-            <button id="btn-right" class="bg-slate-800 hover:bg-cyan-600 border border-slate-600 active:bg-cyan-400 text-cyan-300 rounded-lg font-bold flex items-center justify-center text-lg shadow-md transition">►</button>
-            <div></div>
-            <button id="btn-down" class="bg-slate-800 hover:bg-cyan-600 border border-slate-600 active:bg-cyan-400 text-cyan-300 rounded-lg font-bold flex items-center justify-center text-lg shadow-md transition">▼</button>
-            <div></div>
-        </div>
-        <div class="text-[10px] text-slate-400 text-center mt-2">Send RF Command Signal</div>
-    </div>
-
-    <!-- Legend Footer -->
-    <footer class="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-slate-900/80 backdrop-blur border border-slate-800 px-4 py-2 rounded-full text-xs flex gap-4 pointer-events-auto">
-        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="text-slate-300">Power Trace</span></div>
-        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span><span class="text-slate-300">Logic Bus</span></div>
-        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span><span class="text-slate-300">Clock & PWM</span></div>
-        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400"></span><span class="text-slate-300">High Voltage</span></div>
-        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span class="text-slate-300">Wireless Telemetry</span></div>
-    </footer>
-
-    <script>
-        // --- GAME ENGINE & SCHEMATIC LOGIC ---
-        const canvas = document.getElementById('schematicCanvas');
-        const ctx = canvas.getContext('2d');
-        const container = document.getElementById('canvas-container');
-
-        let width = canvas.width = container.clientWidth;
-        let height = canvas.height = container.clientHeight;
-
-        let scale = 1.0;
-        let panX = width / 2 - 100;
-        let panY = height / 2;
-        let isDragging = false;
-        let startPanX = 0, startPanY = 0;
-        let hoveredNode = null;
-        let animationFrameId = null;
-
-        // Particle System Pools
-        let electronParticles = [];
-        let heatParticles = [];
-        let rfWaves = [];
-        let actuatorSparks = [];
-
-        // Servo Actuator Motion States
-        const servoStates = {
-            fl: { tilt: 0, vibe: 0 },
-            fr: { tilt: 0, vibe: 0 },
-            rl: { tilt: 0, vibe: 0 },
-            rr: { tilt: 0, vibe: 0 }
-        };
-
-        // --- EXPANDED DECOMPOSED NODE TREE DEFINITIONS ---
-        const nodesData = {
-            // 1. MAIN POWER SECTION
-            "power_source": {
-                id: "power_source",
-                x: -420, y: 0,
-                stage: 0,
-                maxStage: 3,
-                stages: [
-                    { title: "Coin Cell Battery", type: "Power Primary", desc: "3V CR2032 Lithium Cell providing base potential.", symbol: "battery_coin" },
-                    { title: "Dual AA Series Cell", type: "Power Primary", desc: "Dual cell connection boosting supply current.", symbol: "battery_aa" },
-                    { title: "Li-Ion Battery Module", type: "Power Pack", desc: "Rechargeable 7.4V LiPo pack with balancing protection.", symbol: "battery_lipo" },
-                    { title: "Dual Rail USB & Li-Ion", type: "Hybrid Supply", desc: "Primary high-capacity battery bank with dual power leads.", symbol: "power_usb" }
-                ],
-                prereqs: [],
-                children: ["power_transformer", "protection_block", "switch_module"]
-            },
-            "power_transformer": {
-                id: "power_transformer",
-                x: -420, y: -160,
-                stage: -1,
-                maxStage: 2,
-                stages: [
-                    { title: "Buck Step-Down Converter", type: "Voltage Regulator", desc: "Smooths voltage rails sitting directly in parallel with battery.", symbol: "buck_regulator" },
-                    { title: "Peak Voltage Transformer", type: "Substation Module", desc: "High-capacity voltage transformer & peak spike suppressor.", symbol: "transformer_module" },
-                    { title: "Dual Rail Substation Matrix", type: "Power Distribution", desc: "Multi-tap power substation feeding primary board logic & actuators.", symbol: "substation_array" }
-                ],
-                prereqs: [ { node: "power_source", stage: 1 } ],
-                children: ["heatsink_bus"]
-            },
-            "protection_block": {
-                id: "protection_block",
-                x: -280, y: -160,
-                stage: -1,
-                maxStage: 2,
-                stages: [
-                    { title: "Inline Carbon Resistor", type: "Passive", desc: "Limits current flow to protect fragile filament load.", symbol: "resistor" },
-                    { title: "Fuse & Potentiometer", type: "Protection", desc: "Overcurrent blow-fuse with adjustable manual potentiometer.", symbol: "fuse_pot" },
-                    { title: "Decoupling Filter Array", type: "Filtering", desc: "Bank of ceramic & electrolytic capacitors to suppress ripple.", symbol: "filter_array" }
-                ],
-                prereqs: [ { node: "power_source", stage: 1 } ],
-                children: ["heatsink_bus"]
-            },
-            "heatsink_bus": {
-                id: "heatsink_bus",
-                x: -350, y: -280,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Passive Aluminum Sink V1", type: "Thermal Dissipator", desc: "Basic extruded fin block dispersing low thermal energy.", symbol: "heatsink_v1" },
-                    { title: "Active Dual-Fan Heatsink V2", type: "Active Thermal Unit", desc: "High-surface copper-core sink with twin cooling micro-fans radiating heat.", symbol: "heatsink_v2" }
-                ],
-                prereqs: [ { node: "power_transformer", stage: 0 }, { node: "protection_block", stage: 1 } ],
-                children: []
-            },
-
-            // 2. SWITCH & OSCILLATOR BRANCH
-            "switch_module": {
-                id: "switch_module",
-                x: -220, y: 160,
-                stage: 0,
-                maxStage: 3,
-                stages: [
-                    { title: "Direct Wire Lead", type: "Conductor", desc: "Simple copper trace completing the primary loop.", symbol: "wire" },
-                    { title: "Knife Switch", type: "Mechanical Switch", desc: "Manual single-pole toggle to interrupt electrical flow.", symbol: "knife_switch" },
-                    { title: "Transistor NPN Switch", type: "Semiconductor", desc: "Low-voltage transistor driver enabling digital switching.", symbol: "transistor" },
-                    { title: "555 Clock Pulse Generator", type: "Timing Engine", desc: "Oscillating circuit generating steady timing pulses.", symbol: "timer_555" }
-                ],
-                prereqs: [],
-                children: ["input_demux"]
-            },
-
-            // 3. LOAD / DISPLAY BRANCH
-            "light_output": {
-                id: "light_output",
-                x: 100, y: -160,
-                stage: 0,
-                maxStage: 3,
-                stages: [
-                    { title: "Filament Lamp Bulb", type: "Load", desc: "Standard incandescent bulb emitting warm glow.", symbol: "bulb" },
-                    { title: "Dual Parallel Lamps", type: "Multi-Load Array", desc: "Two parallel bulbs sharing power load across dual leads.", symbol: "dual_bulb" },
-                    { title: "Opto-Isolated Relay Unit", type: "Actuator Driver", desc: "Solid-state optical relay switching multi-circuit loads.", symbol: "relay" },
-                    { title: "8-Diode RGB Status Array", type: "Visual Diagnostics", desc: "Multi-diode LED status matrix for diagnostic telemetry visual.", symbol: "led_array" }
-                ],
-                prereqs: [],
-                children: ["logic_gates"]
-            },
-
-            // 4. DECOMPOSED PROCESSOR & LOGIC SYSTEM BOARD (EXPANDED SUB-CIRCUIT)
-            "input_demux": {
-                id: "input_demux",
-                x: -80, y: 120,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Bus Buffer & Switch Filter", type: "Logic Interface", desc: "Cleans input signals and handles line debouncing.", symbol: "demux_buffer" },
-                    { title: "74HC138 4-to-16 Demux", type: "Input Demultiplexer", desc: "High-speed de-multiplexer routing 4 matrix key traces into logic channels.", symbol: "demux_ic" }
-                ],
-                prereqs: [ { node: "switch_module", stage: 2 } ],
-                children: ["logic_gates"]
-            },
-            "logic_gates": {
-                id: "logic_gates",
-                x: 20, y: 0,
-                stage: -1,
-                maxStage: 2,
-                stages: [
-                    { title: "NAND & AND Discrete Gates", type: "Discrete Logic", desc: "Basic transistor logic evaluating primary circuit signals.", symbol: "nand_gates" },
-                    { title: "XOR / NOR Gate Matrix", type: "Gate Array", desc: "Configurable array of logic gates handling multi-way switching.", symbol: "logic_array" },
-                    { title: "ALU Arithmetic Logic Unit", type: "Core Processor", desc: "4-bit hardware ALU performing logical comparisons.", symbol: "alu_core" }
-                ],
-                prereqs: [ { node: "input_demux", stage: 0 }, { node: "light_output", stage: 1 } ],
-                children: ["clock_oscillator", "mcu_core"]
-            },
-            "clock_oscillator": {
-                id: "clock_oscillator",
-                x: 140, y: 120,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "16MHz Quartz Crystal Oscillator", type: "System Clock", desc: "Provides stable high-frequency clock pulses to CPU registers.", symbol: "crystal_osc" }
-                ],
-                prereqs: [ { node: "logic_gates", stage: 1 } ],
-                children: ["mcu_core"]
-            },
-            "mcu_core": {
-                id: "mcu_core",
-                x: 180, y: 0,
-                stage: -1,
-                maxStage: 2,
-                stages: [
-                    { title: "ATmega Microcontroller Core", type: "CPU Unit", desc: "Integrated RISC microcontroller running system firmware.", symbol: "microcontroller" },
-                    { title: "Dual Core 32-bit MCU Module", type: "CPU Unit", desc: "Dual core processor handling real-time wireless & motor logic.", symbol: "dual_mcu" }
-                ],
-                prereqs: [ { node: "logic_gates", stage: 1 }, { node: "clock_oscillator", stage: 0 } ],
-                children: ["pwm_driver", "rf_transmitter"]
-            },
-            "pwm_driver": {
-                id: "pwm_driver",
-                x: 280, y: 120,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "PCA9685 16-Ch PWM Driver", type: "Motor Controller", desc: "Generates precise pulse-width modulation for servo positioning.", symbol: "pwm_ic" }
-                ],
-                prereqs: [ { node: "mcu_core", stage: 0 } ],
-                children: ["rf_transmitter"]
-            },
-            "tactile_keypad": {
-                id: "tactile_keypad",
-                x: -80, y: 260,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "4-Way Arrow Keypad Matrix", type: "Input Interface", desc: "4-button directional switch matrix driving parallel control traces.", symbol: "keypad" }
-                ],
-                prereqs: [ { node: "input_demux", stage: 0 } ],
-                children: ["input_demux"]
-            },
-
-            // 5. RF TELEMETRY TRANSMITTER
-            "rf_transmitter": {
-                id: "rf_transmitter",
-                x: 380, y: 0,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "433MHz RF Transmitter V1", type: "Telemetry", desc: "Simple ASK transmitter broadcasting remote control frames.", symbol: "transmitter_v1" },
-                    { title: "Dual-Band 2.4GHz Transceiver V2", type: "Telemetry", desc: "High-speed encrypted digital transceiver module.", symbol: "transmitter_v2" }
-                ],
-                prereqs: [ { node: "mcu_core", stage: 0 }, { node: "pwm_driver", stage: 0 } ],
-                children: ["rf_receiver"]
-            },
-
-            // 6. DETACHED ROBOT CHASSIS SUB-CIRCUIT
-            "rf_receiver": {
-                id: "rf_receiver",
-                x: 620, y: 0,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Basic Wire Dipole Receiver V1", type: "Wireless Telemetry", desc: "Receives raw airborne telemetry frames on the robot board.", symbol: "receiver_v1" },
-                    { title: "Low-Noise Antenna Receiver V2", type: "Wireless Telemetry", desc: "Enhanced sensitivity RF receiver with low-noise amplification.", symbol: "receiver_v2" }
-                ],
-                prereqs: [ { node: "rf_transmitter", stage: 0 } ],
-                children: ["decoder_ic", "camera_module"]
-            },
-            "camera_module": {
-                id: "camera_module",
-                x: 620, y: -160,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Standard Optical Camera V1", type: "Vision Sensor", desc: "Monochrome telemetry camera with fixed optical lens.", symbol: "camera_v1" },
-                    { title: "HD Vision Lens & Flash V2", type: "Vision Sensor", desc: "High-resolution camera array with dual illuminator LEDs and wide FOV.", symbol: "camera_v2" }
-                ],
-                prereqs: [ { node: "rf_receiver", stage: 0 } ],
-                children: []
-            },
-            "decoder_ic": {
-                id: "decoder_ic",
-                x: 780, y: 0,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Dual H-Bridge Driver V1", type: "Power Actuator", desc: "Standard dual channel motor control IC.", symbol: "h_bridge_v1" },
-                    { title: "Quad MOSFET Driver Board V2", type: "Power Actuator", desc: "High-efficiency MOSFET power driver with thermal heatsinks.", symbol: "h_bridge_v2" }
-                ],
-                prereqs: [ { node: "rf_receiver", stage: 0 } ],
-                children: ["servo_fl", "servo_fr", "servo_rl", "servo_rr"]
-            },
-
-            // 7. 4 INDEPENDENT WHEEL / SERVO ACTUATORS
-            "servo_fl": {
-                id: "servo_fl",
-                x: 940, y: -140,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Front-Left Servo V1", type: "Actuator", desc: "Micro servo actuator for front-left wheel.", symbol: "servo_v1" },
-                    { title: "Heavy Metal Gear Servo V2", type: "Actuator", desc: "High-torque steel gear steering servo with position feedback.", symbol: "servo_v2" }
-                ],
-                prereqs: [ { node: "decoder_ic", stage: 0 } ],
-                children: []
-            },
-            "servo_fr": {
-                id: "servo_fr",
-                x: 1080, y: -140,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Front-Right Servo V1", type: "Actuator", desc: "Micro servo actuator for front-right wheel.", symbol: "servo_v1" },
-                    { title: "Heavy Metal Gear Servo V2", type: "Actuator", desc: "High-torque steel gear steering servo with position feedback.", symbol: "servo_v2" }
-                ],
-                prereqs: [ { node: "decoder_ic", stage: 0 } ],
-                children: []
-            },
-            "servo_rl": {
-                id: "servo_rl",
-                x: 940, y: 140,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Rear-Left DC Motor V1", type: "Traction Motor", desc: "Standard Brushed DC Motor.", symbol: "motor_v1" },
-                    { title: "Brushless Motor & Gearbox V2", type: "Traction Motor", desc: "High-efficiency brushless traction motor with planetary gearbox.", symbol: "motor_v2" }
-                ],
-                prereqs: [ { node: "decoder_ic", stage: 0 } ],
-                children: []
-            },
-            "servo_rr": {
-                id: "servo_rr",
-                x: 1080, y: 140,
-                stage: -1,
-                maxStage: 1,
-                stages: [
-                    { title: "Rear-Right DC Motor V1", type: "Traction Motor", desc: "Standard Brushed DC Motor.", symbol: "motor_v1" },
-                    { title: "Brushless Motor & Gearbox V2", type: "Traction Motor", desc: "High-efficiency brushless traction motor with planetary gearbox.", symbol: "motor_v2" }
-                ],
-                prereqs: [ { node: "decoder_ic", stage: 0 } ],
-                children: []
-            }
-        };
-
-        // SCHEMATIC WIRE CONNECTIONS (INCLUDES EXPANDED PROCESSOR BOARD & KEYPAD BUS)
-        const schematicTraces = [
-            // Base Loop
-            { id: "t1", from: "power_source", to: "switch_module", color: "#f59e0b", type: "power" },
-            { id: "t2", from: "switch_module", to: "light_output", color: "#38bdf8", type: "logic" },
-            { id: "t3", from: "light_output", to: "power_source", color: "#f59e0b", type: "power" },
-
-            // Parallel Power & Transformer Branch
-            { id: "t4", from: "power_source", to: "power_transformer", color: "#f59e0b", type: "power", minStage: { power_source: 1 } },
-            { id: "t5", from: "power_transformer", to: "protection_block", color: "#e879f9", type: "hv", minStage: { power_transformer: 0 } },
-            { id: "t6", from: "power_transformer", to: "heatsink_bus", color: "#e879f9", type: "hv", minStage: { power_transformer: 0 } },
-            { id: "t7", from: "protection_block", to: "heatsink_bus", color: "#e879f9", type: "hv", minStage: { protection_block: 1 } },
-            { id: "t8", from: "power_transformer", to: "light_output", color: "#f59e0b", type: "power", minStage: { power_transformer: 1 } },
-
-            // Decomposed Logic Processor Board Connections
-            { id: "t9", from: "switch_module", to: "input_demux", color: "#38bdf8", type: "logic", minStage: { input_demux: 0 } },
-            { id: "t9_b", from: "input_demux", to: "logic_gates", color: "#38bdf8", type: "logic", minStage: { logic_gates: 0 } },
-            { id: "t10", from: "light_output", to: "logic_gates", color: "#38bdf8", type: "logic", minStage: { logic_gates: 0 } },
-            { id: "t_clk", from: "clock_oscillator", to: "mcu_core", color: "#c084fc", type: "clock", minStage: { clock_oscillator: 0 } },
-            { id: "t_lg_mcu", from: "logic_gates", to: "mcu_core", color: "#38bdf8", type: "logic", minStage: { mcu_core: 0 } },
-            { id: "t_pwm", from: "mcu_core", to: "pwm_driver", color: "#c084fc", type: "clock", minStage: { pwm_driver: 0 } },
-
-            // Multi-Trace Matrix Keypad Lines (4 distinct parallel paths into Demux Buffer)
-            { id: "t11_up", from: "tactile_keypad", to: "input_demux", color: "#38bdf8", type: "logic_bus", offset: -12, minStage: { tactile_keypad: 0 } },
-            { id: "t11_dn", from: "tactile_keypad", to: "input_demux", color: "#38bdf8", type: "logic_bus", offset: -4, minStage: { tactile_keypad: 0 } },
-            { id: "t11_lt", from: "tactile_keypad", to: "input_demux", color: "#38bdf8", type: "logic_bus", offset: 4, minStage: { tactile_keypad: 0 } },
-            { id: "t11_rt", from: "tactile_keypad", to: "input_demux", color: "#38bdf8", type: "logic_bus", offset: 12, minStage: { tactile_keypad: 0 } },
-
-            // Wireless Bridge
-            { id: "t12", from: "mcu_core", to: "rf_transmitter", color: "#38bdf8", type: "logic", minStage: { rf_transmitter: 0 } },
-            { id: "t12_pwm", from: "pwm_driver", to: "rf_transmitter", color: "#c084fc", type: "clock", minStage: { rf_transmitter: 0 } },
-            { id: "t13", from: "rf_transmitter", to: "rf_receiver", color: "#10b981", type: "wireless", minStage: { rf_receiver: 0 } },
-
-            // Robot Chassis Internal Traces
-            { id: "t14", from: "rf_receiver", to: "camera_module", color: "#10b981", type: "logic", minStage: { camera_module: 0 } },
-            { id: "t15", from: "rf_receiver", to: "decoder_ic", color: "#10b981", type: "logic", minStage: { decoder_ic: 0 } },
-            { id: "t16_fl", from: "decoder_ic", to: "servo_fl", color: "#f59e0b", type: "power", minStage: { servo_fl: 0 } },
-            { id: "t16_fr", from: "decoder_ic", to: "servo_fr", color: "#f59e0b", type: "power", minStage: { servo_fr: 0 } },
-            { id: "t16_rl", from: "decoder_ic", to: "servo_rl", color: "#f59e0b", type: "power", minStage: { servo_rl: 0 } },
-            { id: "t16_rr", from: "decoder_ic", to: "servo_rr", color: "#f59e0b", type: "power", minStage: { servo_rr: 0 } }
-        ];
-
-        // --- HELPER & STATE CHECKS ---
-        function checkPrereqs(node) {
-            if (!node || !node.prereqs) return true;
-            for (let req of node.prereqs) {
-                const target = nodesData[req.node];
-                if (!target || target.stage < req.stage) return false;
-            }
-            return true;
+        let paramsText = '';
+        if (cardio) {
+          const levelText = ex.weight > 0 ? ` · Liv. ${ex.weight}` : '';
+          paramsText = `${ex.sets} × ${ex.reps} min${levelText}`;
+        } else {
+          const weightText = ex.weight === 0 ? 'Corpo libero' : `${ex.weight} kg`;
+          paramsText = `${ex.sets} × ${ex.reps} rip · ${weightText}`;
         }
 
-        function isTraceActive(trace) {
-            const fromNode = nodesData[trace.from];
-            const toNode = nodesData[trace.to];
-
-            if (!fromNode || !toNode || fromNode.stage < 0 || toNode.stage < 0) return false;
-            if (trace.minStage) {
-                for (let key in trace.minStage) {
-                    const n = nodesData[key];
-                    if (!n || n.stage < trace.minStage[key]) return false;
-                }
-            }
-            return true;
-        }
-
-        function initParticles() {
-            electronParticles = [];
-            for (let i = 0; i < 65; i++) {
-                electronParticles.push({
-                    traceIdx: Math.floor(Math.random() * schematicTraces.length),
-                    progress: Math.random(),
-                    speed: 0.003 + Math.random() * 0.004
-                });
-            }
-        }
-        initParticles();
-
-        // --- RF & SERVO KINETIC TRIGGER ---
-        function triggerRFWave(dir) {
-            const tx = nodesData["rf_transmitter"];
-            const rx = nodesData["rf_receiver"];
-            if (tx && rx && tx.stage >= 0 && rx.stage >= 0) {
-                rfWaves.push({
-                    x: tx.x, y: tx.y,
-                    targetX: rx.x, targetY: rx.y,
-                    radius: 10,
-                    maxRadius: Math.hypot(rx.x - tx.x, rx.y - tx.y),
-                    alpha: 1.0,
-                    direction: dir
-                });
-
-                const mapDirToServos = {
-                    'up': ['fl', 'fr', 'rl', 'rr'],
-                    'down': ['fl', 'fr', 'rl', 'rr'],
-                    'left': ['fl', 'rl'],
-                    'right': ['fr', 'rr']
-                };
-
-                const targets = mapDirToServos[dir] || [];
-                targets.forEach(sKey => {
-                    servoStates[sKey].tilt = (dir === 'left' ? -0.3 : (dir === 'right' ? 0.3 : (dir === 'up' ? 0.2 : -0.2)));
-                    servoStates[sKey].vibe = 14;
-
-                    const sNode = nodesData[`servo_${sKey}`];
-                    if (sNode && sNode.stage >= 0) {
-                        for (let k = 0; k < 6; k++) {
-                            actuatorSparks.push({
-                                x: sNode.x, y: sNode.y,
-                                vx: (Math.random() - 0.5) * 5,
-                                vy: (Math.random() - 0.5) * 5,
-                                radius: 2 + Math.random() * 4,
-                                life: 1.0
-                            });
-                        }
-                    }
-                });
-            }
-        }
-
-        // --- DISTINCT RENDER COMPONENT SYMBOLS FOR EVERY STAGE ---
-        function drawSymbol(ctx, symbol, x, y, stage) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = "#38bdf8";
-            ctx.fillStyle = "#38bdf8";
-
-            switch(symbol) {
-                case "battery_coin":
-                    ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
-                    ctx.font = "10px Fira Code"; ctx.fillText("+3V", -10, 4);
-                    break;
-                case "battery_aa":
-                    ctx.strokeRect(-18, -12, 36, 24);
-                    ctx.fillRect(18, -6, 4, 12);
-                    ctx.font = "9px Fira Code"; ctx.fillText("1.5V x 2", -16, 3);
-                    break;
-                case "battery_lipo":
-                    ctx.strokeStyle = "#f59e0b";
-                    ctx.strokeRect(-22, -15, 44, 30);
-                    ctx.strokeRect(-16, -10, 32, 20);
-                    ctx.font = "9px Fira Code"; ctx.fillStyle = "#f59e0b"; ctx.fillText("LiPo 7.4V", -20, 3);
-                    break;
-                case "power_usb":
-                    ctx.strokeStyle = "#f59e0b"; ctx.fillStyle = "#f59e0b";
-                    ctx.strokeRect(-24, -18, 48, 36);
-                    ctx.strokeRect(-18, -12, 12, 24);
-                    ctx.beginPath(); ctx.arc(10, 0, 6, 0, Math.PI * 2); ctx.stroke();
-                    ctx.font = "8px Fira Code"; ctx.fillText("HYBRID", -14, 14);
-                    break;
-
-                case "buck_regulator":
-                    ctx.strokeStyle = "#f59e0b";
-                    ctx.strokeRect(-20, -16, 40, 32);
-                    ctx.beginPath(); ctx.arc(-8, 0, 6, 0, Math.PI*2); ctx.stroke();
-                    ctx.font = "8px Fira Code"; ctx.fillStyle = "#f59e0b"; ctx.fillText("BUCK 5V", -18, 12);
-                    break;
-                case "transformer_module":
-                    ctx.strokeStyle = "#e879f9";
-                    ctx.strokeRect(-22, -18, 44, 36);
-                    ctx.beginPath(); ctx.arc(-8, 0, 8, 0, Math.PI*2); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(8, 0, 8, 0, Math.PI*2); ctx.stroke();
-                    break;
-                case "substation_array":
-                    ctx.strokeStyle = "#e879f9"; ctx.fillStyle = "#e879f9";
-                    ctx.strokeRect(-26, -20, 52, 40);
-                    ctx.strokeRect(-20, -14, 14, 28);
-                    ctx.strokeRect(6, -14, 14, 28);
-                    break;
-
-                case "resistor":
-                    ctx.beginPath();
-                    ctx.moveTo(-20, 0); ctx.lineTo(-12, -8); ctx.lineTo(-4, 8);
-                    ctx.lineTo(4, -8); ctx.lineTo(12, 8); ctx.lineTo(20, 0);
-                    ctx.stroke();
-                    break;
-                case "fuse_pot":
-                    ctx.strokeRect(-16, -8, 32, 16);
-                    ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(22, 0); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(-10, 12); ctx.lineTo(10, -12); ctx.lineTo(6, -12); ctx.stroke();
-                    break;
-                case "filter_array":
-                    for (let dx of [-8, 8]) {
-                        ctx.beginPath(); ctx.moveTo(dx, -12); ctx.lineTo(dx, 12); ctx.stroke();
-                        ctx.beginPath(); ctx.moveTo(dx-4, -12); ctx.lineTo(dx-4, 12); ctx.stroke();
-                    }
-                    break;
-
-                // Heat Sink V1 vs V2 Distinct Graphics
-                case "heatsink_v1":
-                    ctx.strokeStyle = "#e879f9";
-                    for (let i = -16; i <= 16; i += 8) {
-                        ctx.beginPath(); ctx.moveTo(i, 10); ctx.lineTo(i, -10); ctx.stroke();
-                    }
-                    ctx.strokeRect(-20, -12, 40, 24);
-                    break;
-                case "heatsink_v2":
-                    ctx.strokeStyle = "#f43f5e"; ctx.fillStyle = "#f43f5e";
-                    ctx.strokeRect(-24, -16, 48, 32);
-                    for (let i = -20; i <= 20; i += 5) {
-                        ctx.beginPath(); ctx.moveTo(i, 14); ctx.lineTo(i, -14); ctx.stroke();
-                    }
-                    // Dual Fan Circles
-                    ctx.beginPath(); ctx.arc(-10, 0, 8, 0, Math.PI*2); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(10, 0, 8, 0, Math.PI*2); ctx.stroke();
-                    const fanAngle = Date.now() / 150;
-                    ctx.beginPath(); ctx.arc(-10, 0, 5, fanAngle, fanAngle + 2); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(10, 0, 5, -fanAngle, -fanAngle + 2); ctx.stroke();
-                    break;
-
-                case "wire":
-                    ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.stroke();
-                    break;
-                case "knife_switch":
-                    ctx.beginPath(); ctx.arc(-12, 0, 3, 0, Math.PI*2); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(12, 0, 3, 0, Math.PI*2); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(8, -12); ctx.stroke();
-                    break;
-                case "transistor":
-                    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI*2); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(-6, 8); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(8, -10); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(-6, 4); ctx.lineTo(8, 10); ctx.stroke();
-                    break;
-                case "timer_555":
-                    ctx.strokeRect(-18, -18, 36, 36);
-                    ctx.font = "9px Fira Code"; ctx.fillText("555", -8, 3);
-                    break;
-                case "bulb":
-                    ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(0, -4); ctx.lineTo(6, 6); ctx.stroke();
-                    break;
-                case "dual_bulb":
-                    ctx.beginPath(); ctx.arc(-12, 0, 10, 0, Math.PI * 2); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(-16, 5); ctx.lineTo(-12, -3); ctx.lineTo(-8, 5); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(12, 0, 10, 0, Math.PI * 2); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(8, 5); ctx.lineTo(12, -3); ctx.lineTo(16, 5); ctx.stroke();
-                    break;
-                case "relay":
-                    ctx.strokeRect(-16, -14, 32, 28);
-                    ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-10, 8); ctx.lineTo(0, -8); ctx.lineTo(0, 8); ctx.stroke();
-                    break;
-                case "led_array":
-                    ctx.strokeStyle = "#38bdf8"; ctx.fillStyle = "#38bdf8";
-                    for (let row = -1; row <= 1; row += 2) {
-                        for (let col = -3; col <= 3; col += 2) {
-                            ctx.beginPath(); ctx.arc(col * 6, row * 6, 2.5, 0, Math.PI*2); ctx.fill();
-                        }
-                    }
-                    ctx.strokeRect(-24, -14, 48, 28);
-                    break;
-
-                // Decomposed Processor Board Symbols
-                case "demux_buffer":
-                    ctx.strokeRect(-16, -16, 32, 32);
-                    ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, 0); ctx.lineTo(-10, 10); ctx.closePath(); ctx.stroke();
-                    break;
-                case "demux_ic":
-                    ctx.strokeStyle = "#38bdf8";
-                    ctx.strokeRect(-20, -16, 40, 32);
-                    ctx.font = "8px Fira Code"; ctx.fillText("74HC138", -18, 3);
-                    break;
-                case "nand_gates":
-                    ctx.strokeRect(-18, -14, 20, 28);
-                    ctx.beginPath(); ctx.arc(2, 0, 14, -Math.PI/2, Math.PI/2); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(18, 0, 3, 0, Math.PI*2); ctx.stroke();
-                    break;
-                case "logic_array":
-                    ctx.strokeRect(-22, -18, 44, 36);
-                    ctx.font = "8px Fira Code"; ctx.fillText("XOR-MATRIX", -22, 3);
-                    break;
-                case "alu_core":
-                    ctx.strokeRect(-22, -18, 44, 36);
-                    ctx.font = "9px Fira Code"; ctx.fillText("4-BIT ALU", -20, 3);
-                    break;
-                case "crystal_osc":
-                    ctx.strokeStyle = "#c084fc";
-                    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI*2); ctx.stroke();
-                    ctx.strokeRect(-8, -8, 16, 16);
-                    ctx.font = "8px Fira Code"; ctx.fillStyle = "#c084fc"; ctx.fillText("16MHz", -12, 22);
-                    break;
-                case "microcontroller":
-                    ctx.strokeRect(-22, -22, 44, 44);
-                    for (let i = -16; i <= 16; i += 8) {
-                        ctx.strokeRect(i-2, -26, 4, 4);
-                        ctx.strokeRect(i-2, 22, 4, 4);
-                    }
-                    ctx.font = "8px Fira Code"; ctx.fillText("ATmega", -15, 3);
-                    break;
-                case "dual_mcu":
-                    ctx.strokeStyle = "#38bdf8"; ctx.fillStyle = "#38bdf8";
-                    ctx.strokeRect(-24, -24, 48, 48);
-                    ctx.strokeRect(-16, -16, 14, 32); ctx.strokeRect(2, -16, 14, 32);
-                    ctx.font = "7px Fira Code"; ctx.fillText("DUAL CORE", -18, 20);
-                    break;
-                case "pwm_ic":
-                    ctx.strokeStyle = "#c084fc";
-                    ctx.strokeRect(-20, -16, 40, 32);
-                    ctx.font = "8px Fira Code"; ctx.fillStyle = "#c084fc"; ctx.fillText("PCA9685", -18, 3);
-                    break;
-                case "keypad":
-                    ctx.strokeRect(-22, -22, 44, 44);
-                    ctx.font = "10px Fira Code"; ctx.fillText("▲", -3, -8);
-                    ctx.fillText("◄", -15, 4); ctx.fillText("►", 8, 4); ctx.fillText("▼", -3, 16);
-                    break;
-
-                // Distinct RF Tx/Rx V1 vs V2
-                case "transmitter_v1":
-                    ctx.strokeRect(-18, -18, 36, 36);
-                    ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -30); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(0, -30, 4, 0, Math.PI*2); ctx.stroke();
-                    ctx.font = "8px Fira Code"; ctx.fillText("TX 433", -14, 3);
-                    break;
-                case "transmitter_v2":
-                    ctx.strokeStyle = "#10b981"; ctx.fillStyle = "#10b981";
-                    ctx.strokeRect(-22, -20, 44, 40);
-                    ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(-8, -34); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(8, -20); ctx.lineTo(8, -34); ctx.stroke();
-                    ctx.font = "8px Fira Code"; ctx.fillText("2.4G DUAL", -18, 3);
-                    break;
-                case "receiver_v1":
-                    ctx.strokeStyle = "#10b981"; ctx.fillStyle = "#10b981";
-                    ctx.strokeRect(-18, -18, 36, 36);
-                    ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -30); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(0, -30, 4, 0, Math.PI*2); ctx.fill();
-                    ctx.font = "8px Fira Code"; ctx.fillText("RX 433", -14, 3);
-                    break;
-                case "receiver_v2":
-                    ctx.strokeStyle = "#10b981"; ctx.fillStyle = "#10b981";
-                    ctx.strokeRect(-22, -22, 44, 44);
-                    ctx.beginPath(); ctx.arc(0, -22, 10, -Math.PI, 0); ctx.stroke();
-                    ctx.font = "8px Fira Code"; ctx.fillText("LNA RX-2", -18, 3);
-                    break;
-
-                // Distinct Camera V1 vs V2
-                case "camera_v1":
-                    ctx.strokeStyle = "#10b981"; ctx.fillStyle = "#10b981";
-                    ctx.strokeRect(-20, -14, 40, 28);
-                    ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI*2); ctx.stroke();
-                    break;
-                case "camera_v2":
-                    ctx.strokeStyle = "#10b981"; ctx.fillStyle = "#10b981";
-                    ctx.strokeRect(-24, -16, 48, 32);
-                    ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI*2); ctx.stroke();
-                    ctx.beginPath(); ctx.arc(-14, -8, 3, 0, Math.PI*2); ctx.fill();
-                    ctx.beginPath(); ctx.arc(14, -8, 3, 0, Math.PI*2); ctx.fill();
-                    ctx.font = "7px Fira Code"; ctx.fillText("HD FOV", -12, 12);
-                    break;
-
-                // Distinct H-Bridge V1 vs V2
-                case "h_bridge_v1":
-                    ctx.strokeStyle = "#10b981";
-                    ctx.strokeRect(-24, -20, 48, 40);
-                    ctx.font = "9px Fira Code"; ctx.fillStyle = "#10b981"; ctx.fillText("L298N DUAL", -22, 3);
-                    break;
-                case "h_bridge_v2":
-                    ctx.strokeStyle = "#10b981"; ctx.fillStyle = "#10b981";
-                    ctx.strokeRect(-26, -22, 52, 44);
-                    for (let xOff of [-12, 12]) {
-                        ctx.strokeRect(xOff - 6, -14, 12, 28);
-                    }
-                    ctx.font = "7px Fira Code"; ctx.fillText("MOSFET QUAD", -22, 16);
-                    break;
-
-                // Distinct Servo V1 vs V2
-                case "servo_v1":
-                    ctx.strokeStyle = "#f59e0b";
-                    ctx.strokeRect(-14, -14, 28, 28);
-                    ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI*2); ctx.stroke();
-                    break;
-                case "servo_v2":
-                    ctx.strokeStyle = "#f59e0b"; ctx.fillStyle = "#f59e0b";
-                    ctx.strokeRect(-18, -18, 36, 36);
-                    ctx.strokeRect(-14, -14, 28, 28);
-                    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI*2); ctx.fill();
-                    ctx.font = "7px Fira Code"; ctx.fillText("STEEL", -10, 12);
-                    break;
-
-                // Distinct Motor V1 vs V2
-                case "motor_v1":
-                    ctx.strokeStyle = "#f59e0b";
-                    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI*2); ctx.stroke();
-                    ctx.font = "9px Fira Code"; ctx.fillText("DC", -6, 3);
-                    break;
-                case "motor_v2":
-                    ctx.strokeStyle = "#f59e0b"; ctx.fillStyle = "#f59e0b";
-                    ctx.strokeRect(-18, -16, 36, 32);
-                    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI*2); ctx.stroke();
-                    ctx.font = "7px Fira Code"; ctx.fillText("BRUSHLESS", -18, 12);
-                    break;
-
-                default:
-                    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
-            }
-
-            ctx.restore();
-        }
-
-        // --- MAIN CANVAS RENDER ENGINE ---
-        function render() {
-            ctx.save();
-            ctx.clearRect(0, 0, width, height);
-
-            ctx.translate(panX, panY);
-            ctx.scale(scale, scale);
-
-            // 1. PROCESSOR BOARD EXPLICIT SUB-CIRCUIT OUTLINE
-            const demuxNode = nodesData["input_demux"];
-            if (demuxNode && demuxNode.stage >= 0) {
-                ctx.save();
-                ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
-                ctx.lineWidth = 2;
-                ctx.setLineDash([6, 4]);
-                ctx.strokeRect(-140, -60, 480, 240);
-                
-                ctx.fillStyle = "rgba(56, 189, 248, 0.4)";
-                ctx.font = "10px Fira Code";
-                ctx.fillText("PROCESSOR & LOGIC SYSTEM BOARD", -125, -45);
-                ctx.restore();
-            }
-
-            // 2. ROBOT CHASSIS BOARD OUTLINE
-            const rxNode = nodesData["rf_receiver"];
-            if (rxNode && rxNode.stage >= 0) {
-                ctx.save();
-                ctx.strokeStyle = "rgba(16, 185, 129, 0.3)";
-                ctx.lineWidth = 2;
-                ctx.setLineDash([8, 6]);
-                ctx.strokeRect(550, -220, 620, 440);
-                
-                ctx.fillStyle = "rgba(16, 185, 129, 0.5)";
-                ctx.font = "10px Fira Code";
-                ctx.fillText("MOBILE ROBOT CHASSIS SUB-BOARD", 565, -200);
-
-                // Optical Camera Scan Wave Visual
-                const camNode = nodesData["camera_module"];
-                if (camNode && camNode.stage >= 0) {
-                    const scanAngle = (Date.now() / 400) % Math.PI - Math.PI/2;
-                    ctx.strokeStyle = "rgba(16, 185, 129, 0.3)";
-                    ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
-                    ctx.beginPath();
-                    ctx.moveTo(camNode.x, camNode.y);
-                    ctx.arc(camNode.x, camNode.y, 80, scanAngle - 0.35, scanAngle + 0.35);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
-                }
-
-                ctx.restore();
-            }
-
-            // 3. RENDER SCHEMATIC TRACES
-            for (let trace of schematicTraces) {
-                const fromNode = nodesData[trace.from];
-                const toNode = nodesData[trace.to];
-
-                if (!fromNode || !toNode || fromNode.stage < 0 || toNode.stage < 0) continue;
-                if (!isTraceActive(trace)) continue;
-
-                ctx.save();
-                ctx.lineWidth = 2.5;
-
-                if (trace.type === "wireless") {
-                    ctx.strokeStyle = "#10b981";
-                    ctx.setLineDash([4, 8]);
-                } else if (trace.type === "clock") {
-                    ctx.strokeStyle = "#c084fc";
-                } else {
-                    ctx.strokeStyle = trace.color || "#38bdf8";
-                }
-
-                const offset = trace.offset || 0;
-                ctx.beginPath();
-                ctx.moveTo(fromNode.x + offset, fromNode.y + offset);
-
-                const midX = (fromNode.x + toNode.x) / 2 + offset;
-                ctx.lineTo(midX, fromNode.y + offset);
-                ctx.lineTo(midX, toNode.y + offset);
-                ctx.lineTo(toNode.x + offset, toNode.y + offset);
-                ctx.stroke();
-
-                ctx.restore();
-            }
-
-            // 4. THERMAL HEAT DISSIPATION PARTICLES (V1 vs V2 DISPERSION)
-            const hsNode = nodesData["heatsink_bus"];
-            if (hsNode && hsNode.stage >= 0) {
-                const isV2 = hsNode.stage >= 1;
-                const spawnRate = isV2 ? 0.8 : 0.3;
-                
-                if (Math.random() < spawnRate) {
-                    heatParticles.push({
-                        x: hsNode.x + (Math.random() - 0.5) * (isV2 ? 46 : 30),
-                        y: hsNode.y - 10,
-                        vx: (Math.random() - 0.5) * (isV2 ? 1.6 : 0.6),
-                        vy: -1 - Math.random() * (isV2 ? 2.5 : 1.2),
-                        life: 1.0,
-                        size: (isV2 ? 4 : 2.5) + Math.random() * 3,
-                        color: isV2 ? "244, 63, 94" : "245, 158, 11"
-                    });
-                }
-            }
-
-            for (let i = heatParticles.length - 1; i >= 0; i--) {
-                const hp = heatParticles[i];
-                hp.x += hp.vx;
-                hp.y += hp.vy;
-                hp.life -= 0.02;
-
-                if (hp.life <= 0) {
-                    heatParticles.splice(i, 1);
-                    continue;
-                }
-
-                ctx.save();
-                ctx.fillStyle = `rgba(${hp.color}, ${hp.life * 0.7})`;
-                ctx.beginPath();
-                ctx.arc(hp.x, hp.y, hp.size, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-
-            // 5. ELECTRON CURRENT FLOW PARTICLES
-            for (let p of electronParticles) {
-                const trace = schematicTraces[p.traceIdx];
-                if (isTraceActive(trace)) {
-                    const fromNode = nodesData[trace.from];
-                    const toNode = nodesData[trace.to];
-
-                    p.progress += p.speed;
-                    if (p.progress > 1) p.progress = 0;
-
-                    const offset = trace.offset || 0;
-                    const midX = (fromNode.x + toNode.x) / 2 + offset;
-                    let px = fromNode.x + offset;
-                    let py = fromNode.y + offset;
-
-                    if (p.progress < 0.333) {
-                        const t = p.progress / 0.333;
-                        px = (fromNode.x + offset) + (midX - (fromNode.x + offset)) * t;
-                        py = fromNode.y + offset;
-                    } else if (p.progress < 0.666) {
-                        const t = (p.progress - 0.333) / 0.333;
-                        px = midX;
-                        py = (fromNode.y + offset) + ((toNode.y + offset) - (fromNode.y + offset)) * t;
-                    } else {
-                        const t = (p.progress - 0.666) / 0.333;
-                        px = midX + ((toNode.x + offset) - midX) * t;
-                        py = toNode.y + offset;
-                    }
-
-                    ctx.save();
-                    ctx.fillStyle = trace.color || "#38bdf8";
-                    ctx.shadowColor = trace.color || "#38bdf8";
-                    ctx.shadowBlur = 6;
-                    ctx.beginPath();
-                    ctx.arc(px, py, 3, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
-                }
-            }
-
-            // 6. WIRELESS RF WAVES
-            for (let i = rfWaves.length - 1; i >= 0; i--) {
-                const wave = rfWaves[i];
-                wave.radius += 4;
-                wave.alpha = 1 - (wave.radius / wave.maxRadius);
-
-                if (wave.radius >= wave.maxRadius) {
-                    rfWaves.splice(i, 1);
-                    continue;
-                }
-
-                ctx.save();
-                ctx.strokeStyle = `rgba(16, 185, 129, ${wave.alpha})`;
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(wave.x, wave.y, wave.radius, -Math.PI / 4, Math.PI / 4);
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            // 7. ACTUATOR MECHANICAL KINETIC SPARKS
-            for (let i = actuatorSparks.length - 1; i >= 0; i--) {
-                const sp = actuatorSparks[i];
-                sp.x += sp.vx;
-                sp.y += sp.vy;
-                sp.life -= 0.04;
-
-                if (sp.life <= 0) {
-                    actuatorSparks.splice(i, 1);
-                    continue;
-                }
-
-                ctx.save();
-                ctx.strokeStyle = `rgba(245, 158, 11, ${sp.life})`;
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            // 8. SCHEMATIC NODES & SYMBOLS RENDER
-            for (let key in nodesData) {
-                const node = nodesData[key];
-                if (!node) continue;
-
-                if (node.stage < 0 && !checkPrereqs(node)) continue;
-
-                const isUnlocked = node.stage >= 0;
-                const canUnlock = !isUnlocked && checkPrereqs(node);
-                
-                const safeStageIdx = isUnlocked ? Math.min(node.stage, node.stages.length - 1) : 0;
-                const currentStageInfo = node.stages[safeStageIdx];
-
-                ctx.save();
-
-                // Apply Mechanical Tilt / Vibration for Wheel Servos
-                let nodeX = node.x;
-                let nodeY = node.y;
-                let nodeAngle = 0;
-
-                if (key.startsWith("servo_")) {
-                    const sKey = key.replace("servo_", "");
-                    const sState = servoStates[sKey];
-                    if (sState) {
-                        if (sState.vibe > 0) {
-                            nodeX += (Math.random() - 0.5) * sState.vibe;
-                            nodeY += (Math.random() - 0.5) * sState.vibe;
-                            sState.vibe *= 0.85;
-                            if (sState.vibe < 0.5) sState.vibe = 0;
-                        }
-                        nodeAngle = sState.tilt;
-                        sState.tilt *= 0.9;
-                    }
-                }
-
-                ctx.translate(nodeX, nodeY);
-                ctx.rotate(nodeAngle);
-
-                // Dotted Perimeter / Unlockable Glow
-                if (isUnlocked) {
-                    ctx.strokeStyle = "#38bdf8";
-                    ctx.fillStyle = "#0b1329";
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, 32, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-                } else if (canUnlock) {
-                    const pulse = Math.sin(Date.now() / 200) * 3;
-                    ctx.strokeStyle = "#f59e0b";
-                    ctx.lineWidth = 2;
-                    ctx.setLineDash([5, 5]);
-                    ctx.beginPath();
-                    ctx.arc(0, 0, 32 + pulse, 0, Math.PI * 2);
-                    ctx.stroke();
-
-                    ctx.fillStyle = "rgba(245, 158, 11, 0.1)";
-                    ctx.beginPath();
-                    ctx.arc(0, 0, 32, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-                // Render Symbol inside Node
-                if (isUnlocked) {
-                    drawSymbol(ctx, currentStageInfo.symbol, 0, 0, node.stage);
-                } else {
-                    ctx.fillStyle = "#f59e0b";
-                    ctx.font = "bold 12px Fira Code";
-                    ctx.textAlign = "center";
-                    ctx.fillText("+ UNLOCK", 0, 4);
-                }
-
-                // Render Label Below Node
-                ctx.font = "10px Fira Code";
-                ctx.textAlign = "center";
-                if (isUnlocked) {
-                    ctx.fillStyle = "#94a3b8";
-                    ctx.fillText(currentStageInfo.title, 0, 48);
-                    ctx.fillStyle = "#38bdf8";
-                    ctx.fillText(`[T${node.stage + 1}/${node.maxStage + 1}]`, 0, 60);
-                } else if (canUnlock) {
-                    ctx.fillStyle = "#f59e0b";
-                    ctx.fillText("DISCOVERY NODE", 0, 48);
-                }
-
-                // Hover Ring
-                if (hoveredNode === node) {
-                    ctx.strokeStyle = "#67e8f9";
-                    ctx.lineWidth = 3;
-                    ctx.shadowColor = "#67e8f9";
-                    ctx.shadowBlur = 12;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, 36, 0, Math.PI * 2);
-                    ctx.stroke();
-                }
-
-                ctx.restore();
-            }
-
-            ctx.restore();
-            animationFrameId = requestAnimationFrame(render);
-        }
-
-        // --- INTERACTION & HOVER HANDLERS ---
-        function getCanvasCoordinates(e) {
-            const rect = canvas.getBoundingClientRect();
-            const mouseX = e.clientX - rect.left;
-            const mouseY = e.clientY - rect.top;
-
-            const worldX = (mouseX - panX) / scale;
-            const worldY = (mouseY - panY) / scale;
-
-            return { x: worldX, y: worldY, rawX: e.clientX, rawY: e.clientY };
-        }
-
-        function findHoveredNode(worldX, worldY) {
-            for (let key in nodesData) {
-                const node = nodesData[key];
-                if (!node || (node.stage < 0 && !checkPrereqs(node))) continue;
-
-                const dist = Math.hypot(node.x - worldX, node.y - worldY);
-                if (dist <= 35) return node;
-            }
-            return null;
-        }
-
-        // Safe Hover Card Update Logic (Prevents array freeze bug on max upgrade)
-        function updateHoverCard(node) {
-            const card = document.getElementById('hover-card');
-            if (!node) {
-                card.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
-                return;
-            }
-
-            const isUnlocked = node.stage >= 0;
-            const canUnlock = !isUnlocked && checkPrereqs(node);
-            const isMax = isUnlocked && node.stage >= node.maxStage;
-
-            // SAFE TIER ACCESS: Lock next index to stages length - 1
-            const currentIdx = Math.max(0, Math.min(node.stage, node.stages.length - 1));
-            const nextIdx = isUnlocked ? Math.min(node.stage + 1, node.stages.length - 1) : 0;
-            const displayStageInfo = isMax ? node.stages[currentIdx] : node.stages[nextIdx];
-
-            document.getElementById('card-type').innerText = displayStageInfo.type || "Component";
-            document.getElementById('card-tier').innerText = `Tier ${node.stage < 0 ? 1 : Math.min(node.stage + (isMax ? 1 : 2), node.maxStage + 1)}`;
-            document.getElementById('card-title').innerText = displayStageInfo.title;
-            document.getElementById('card-desc').innerText = displayStageInfo.desc;
-
-            const prereqContainer = document.getElementById('card-prereq-container');
-            const prereqList = document.getElementById('card-prereq-list');
-            const actionPrompt = document.getElementById('card-action-prompt');
-
-            if (!isUnlocked && !canUnlock) {
-                prereqContainer.classList.remove('hidden');
-                prereqList.innerHTML = (node.prereqs || []).map(r => {
-                    const reqNode = nodesData[r.node];
-                    const reqTitle = reqNode?.stages[r.stage]?.title || "Previous Stage";
-                    return `<li>Requires ${reqNode?.stages[0]?.title || r.node} (${reqTitle})</li>`;
-                }).join('');
-                actionPrompt.innerText = "Locked by Dependencies";
-                actionPrompt.className = "text-xs font-bold text-rose-400 bg-rose-950/50 p-2 rounded border border-rose-800/50 text-center";
-            } else {
-                prereqContainer.classList.add('hidden');
-                if (isMax) {
-                    actionPrompt.innerText = "Fully Evolved Circuit Node";
-                    actionPrompt.className = "text-xs font-bold text-emerald-400 bg-emerald-950/50 p-2 rounded border border-emerald-800/50 text-center";
-                } else {
-                    actionPrompt.innerText = isUnlocked ? "Click Node to Evolve Sub-System" : "Click Node to Unlock Circuit Branch";
-                    actionPrompt.className = "text-xs font-bold text-cyan-400 bg-cyan-950/50 p-2 rounded border border-cyan-800/50 text-center animate-pulse";
-                }
-            }
-
-            card.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
-        }
-
-        // Mouse & Interaction Controls
-        container.addEventListener('mousedown', (e) => {
-            const coords = getCanvasCoordinates(e);
-            const node = findHoveredNode(coords.x, coords.y);
-
-            if (node) {
-                if (node.stage < 0 && checkPrereqs(node)) {
-                    node.stage = 0;
-                    checkGameMilestones();
-                } else if (node.stage >= 0 && node.stage < node.maxStage) {
-                    node.stage++;
-                    checkGameMilestones();
-                }
-                updateHoverCard(node);
-            } else {
-                isDragging = true;
-                startPanX = e.clientX - panX;
-                startPanY = e.clientY - panY;
-            }
+        const moveToTodayBtn = canMoveToToday
+          ? `<button onclick="moveExerciseToToday(${ex.originalIndex})" class="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 active:scale-95 transition">
+               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+               <span>Sposta a oggi</span>
+             </button>`
+          : '';
+
+        return `
+          <div class="bg-slate-900 border ${ex.done ? 'border-emerald-500/30 opacity-80' : 'border-slate-800'} rounded-2xl p-3.5 transition flex items-start gap-3">
+            <!-- Spunta Grande di Completamento -->
+            <button onclick="toggleExerciseDone(${ex.originalIndex})" aria-label="Segna completato"
+              class="shrink-0 w-10 h-10 mt-0.5 rounded-xl border-2 flex items-center justify-center transition active:scale-90 ${
+                ex.done
+                  ? 'bg-emerald-500 border-emerald-500 text-slate-950 shadow-sm shadow-emerald-500/30'
+                  : 'border-slate-600 hover:border-emerald-400 bg-slate-950 text-transparent'
+              }">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </button>
+
+            <!-- Dettagli Esercizio -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border ${catObj.badge}">${catObj.name}</span>
+                <span class="text-[11px] text-slate-400 truncate">· ${equipName}</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold mt-1 truncate ${ex.done ? 'line-through text-slate-400' : 'text-white'}">
+                ${exName}
+              </h3>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span class="text-xs font-semibold ${ex.done ? 'text-slate-500' : 'text-emerald-400'}">${paramsText}</span>
+                <span class="text-[11px] text-slate-500">· ~${kcal} kcal</span>
+              </div>
+              ${moveToTodayBtn}
+            </div>
+
+            <!-- Azioni Rapide: Modifica & Elimina -->
+            <div class="flex flex-col gap-1 shrink-0">
+              <button onclick="openExerciseModal(${ex.originalIndex})" class="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Modifica">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </button>
+              <button onclick="deleteExercise(${ex.originalIndex})" class="p-2 rounded-xl bg-slate-950 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition" title="Elimina">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleExerciseDone(idx) {
+      const ex = weeksData[selectedWeek][idx];
+      ex.done = !ex.done;
+      renderAll();
+    }
+
+    function moveExerciseToToday(idx) {
+      const sourceWeek = weeksData[selectedWeek];
+      const ex = sourceWeek[idx];
+      if (!ex) return;
+
+      const todayIdx = getTodayDayIndex();
+      sourceWeek.splice(idx, 1);
+
+      const movedExercise = {
+        ...ex,
+        day: todayIdx,
+        done: false
+      };
+
+      weeksData[1].push(movedExercise);
+      weeksData[1].sort((a, b) => a.day - b.day);
+
+      selectedWeek = 1;
+      selectedDay = todayIdx;
+      renderAll();
+      showToast(`Spostato a oggi (${DAYS[todayIdx].full})`);
+    }
+
+    function deleteExercise(idx) {
+      const ex = weeksData[selectedWeek][idx];
+      if (!ex) return;
+
+      pendingDeleteIndex = idx;
+      const exName = TAXONOMY[ex.cat].exercises[ex.exId];
+      document.getElementById('delete-modal-desc').textContent =
+        `Vuoi davvero eliminare "${exName}" da ${DAYS[ex.day].full}?`;
+
+      const doneWarning = document.getElementById('delete-modal-done-warning');
+      doneWarning.classList.toggle('hidden', !ex.done);
+
+      document.getElementById('delete-confirm-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteIndex = null;
+      document.getElementById('delete-confirm-modal').classList.add('hidden');
+    }
+
+    function confirmDeleteExercise() {
+      if (pendingDeleteIndex === null) return;
+      weeksData[selectedWeek].splice(pendingDeleteIndex, 1);
+      pendingDeleteIndex = null;
+      document.getElementById('delete-confirm-modal').classList.add('hidden');
+      renderAll();
+      showToast('Esercizio eliminato');
+    }
+
+    /**
+     * ============================================================================
+     * 8. MODAL AGGIUNGI / MODIFICA ESERCIZIO CON MENU A CASCATA
+     * ============================================================================
+     */
+    function initModalDropdowns() {
+      const catSelect = document.getElementById('modal-category');
+      catSelect.innerHTML = TAXONOMY.map((c, idx) => `<option value="${idx}">${c.name}</option>`).join('');
+
+      const eqSelect = document.getElementById('modal-equipment');
+      eqSelect.innerHTML = EQUIPMENT.map((eq, idx) => `<option value="${idx}">${eq}</option>`).join('');
+    }
+
+    function onCategoryChange(preselectExId = 0) {
+      const catIdx = parseInt(document.getElementById('modal-category').value, 10);
+      const exSelect = document.getElementById('modal-exercise');
+      const exercises = TAXONOMY[catIdx].exercises;
+
+      exSelect.innerHTML = exercises.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+      exSelect.value = preselectExId < exercises.length ? preselectExId : 0;
+
+      if (catIdx === 6 && document.getElementById('modal-equipment').value === '0') {
+        document.getElementById('modal-equipment').value = '4';
+      }
+      onExerciseOrEquipChange();
+    }
+
+    function onExerciseOrEquipChange() {
+      const catIdx = parseInt(document.getElementById('modal-category').value, 10);
+      const equipIdx = parseInt(document.getElementById('modal-equipment').value, 10);
+      const cardio = isCardioMode(catIdx, equipIdx);
+
+      document.getElementById('label-reps').textContent = cardio ? 'Minuti' : 'Ripetizioni';
+      document.getElementById('label-weight').textContent = cardio ? 'Livello' : 'Peso (kg)';
+    }
+
+    function renderModalDaySelector() {
+      const container = document.getElementById('modal-day-selector');
+      container.innerHTML = DAYS.map((d, idx) => `
+        <button type="button" onclick="selectModalDay(${idx})"
+          class="py-2 rounded-xl text-xs font-bold transition ${
+            modalState.day === idx
+              ? 'bg-emerald-500 text-slate-950'
+              : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+          }">
+          ${d.label}
+        </button>
+      `).join('');
+    }
+
+    function selectModalDay(idx) {
+      modalState.day = idx;
+      renderModalDaySelector();
+    }
+
+    function stepVal(field, delta, min, max) {
+      if (field === 'weight') {
+        const cur = parseInt(document.getElementById('input-weight').value || '0', 10);
+        const next = Math.max(min, Math.min(max, cur + delta));
+        modalState.weight = next;
+        document.getElementById('input-weight').value = next;
+      } else {
+        modalState[field] = Math.max(min, Math.min(max, modalState[field] + delta));
+        document.getElementById('val-' + field).textContent = modalState[field];
+      }
+    }
+
+    function syncWeightInput() {
+      const val = parseInt(document.getElementById('input-weight').value || '0', 10);
+      modalState.weight = Math.max(0, Math.min(255, isNaN(val) ? 0 : val));
+      document.getElementById('input-weight').value = modalState.weight;
+    }
+
+    function openExerciseModal(index = null) {
+      const weekPlan = weeksData[selectedWeek];
+      if (index === null && weekPlan.length >= MAX_EXERCISES) {
+        showToast('Limite massimo raggiunto per questa settimana', true);
+        return;
+      }
+
+      editingIndex = index;
+      document.getElementById('modal-title').textContent = index !== null ? 'Modifica esercizio' : 'Nuovo esercizio';
+
+      if (index !== null) {
+        const ex = weekPlan[index];
+        modalState = { day: ex.day, sets: ex.sets, reps: ex.reps, weight: ex.weight };
+        document.getElementById('modal-category').value = ex.cat;
+        onCategoryChange(ex.exId);
+        document.getElementById('modal-equipment').value = ex.equip;
+        onExerciseOrEquipChange();
+      } else {
+        modalState = { day: selectedDay, sets: 3, reps: 10, weight: 30 };
+        document.getElementById('modal-category').value = 0;
+        onCategoryChange(0);
+        document.getElementById('modal-equipment').value = 0;
+        onExerciseOrEquipChange();
+      }
+
+      document.getElementById('val-sets').textContent = modalState.sets;
+      document.getElementById('val-reps').textContent = modalState.reps;
+      document.getElementById('input-weight').value = modalState.weight;
+      renderModalDaySelector();
+
+      document.getElementById('exercise-modal').classList.remove('hidden');
+    }
+
+    function closeExerciseModal() {
+      document.getElementById('exercise-modal').classList.add('hidden');
+    }
+
+    function saveExerciseFromModal() {
+      syncWeightInput();
+      const weekPlan = weeksData[selectedWeek];
+      const existingDone = editingIndex !== null ? weekPlan[editingIndex].done : false;
+
+      const newEx = {
+        day: modalState.day,
+        cat: parseInt(document.getElementById('modal-category').value, 10),
+        exId: parseInt(document.getElementById('modal-exercise').value, 10),
+        equip: parseInt(document.getElementById('modal-equipment').value, 10),
+        sets: modalState.sets,
+        reps: modalState.reps,
+        weight: modalState.weight,
+        done: existingDone
+      };
+
+      if (editingIndex !== null) {
+        weekPlan[editingIndex] = newEx;
+        showToast('Esercizio aggiornato');
+      } else {
+        weekPlan.push(newEx);
+        weekPlan.sort((a, b) => a.day - b.day);
+        selectedDay = newEx.day;
+        showToast('Esercizio aggiunto!');
+      }
+
+      closeExerciseModal();
+      renderAll();
+    }
+
+    /**
+     * ============================================================================
+     * 9. CONDIVISIONE QR CODE & IMPORTAZIONE
+     * ============================================================================
+     */
+    function getShareableUrl(encoded) {
+      const baseUrl = window.location.href.split('#')[0];
+      return `${baseUrl}#plan=${encoded}`;
+    }
+
+    function renderQRAndShare(encoded) {
+      document.getElementById('share-week-badge').textContent = `Scheda: ${WEEK_LABELS[selectedWeek]}`;
+      document.getElementById('base64-output').value = encoded;
+
+      const qrContainer = document.getElementById('qrcode-container');
+      qrContainer.innerHTML = '';
+      const shareUrl = getShareableUrl(encoded);
+      const qrPayload = shareUrl.length <= 280 ? shareUrl : encoded;
+
+      try {
+        new QRCode(qrContainer, {
+          text: qrPayload,
+          width: 210,
+          height: 210,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
         });
+      } catch {
+        qrContainer.innerHTML = `<div class="p-4 text-xs text-slate-800">QR non disponibile</div>`;
+      }
+    }
 
-        window.addEventListener('mousemove', (e) => {
-            if (isDragging) {
-                panX = e.clientX - startPanX;
-                panY = e.clientY - startPanY;
-            } else {
-                const coords = getCanvasCoordinates(e);
-                hoveredNode = findHoveredNode(coords.x, coords.y);
-                updateHoverCard(hoveredNode);
-            }
-        });
+    function copyShareText(type) {
+      const encoded = encodePlanToBase64(weeksData[selectedWeek]);
+      const textToCopy = type === 'link' ? getShareableUrl(encoded) : encoded;
 
-        window.addEventListener('mouseup', () => { isDragging = false; });
+      const tempInput = document.createElement('textarea');
+      tempInput.value = textToCopy;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(type === 'link' ? 'Link copiato!' : 'Codice copiato!');
+      } catch {
+        showToast('Impossibile copiare automaticamente', true);
+      }
+      document.body.removeChild(tempInput);
+    }
 
-        container.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-            const newScale = scale * zoomFactor;
-            
-            if (newScale >= 0.35 && newScale <= 2.5) {
-                const mouseX = e.clientX;
-                const mouseY = e.clientY;
+    function importFromInput() {
+      const raw = document.getElementById('import-input').value;
+      if (!raw.trim()) {
+        showToast('Incolla prima un codice o un link', true);
+        return;
+      }
+      const targetWeek = parseInt(document.getElementById('import-target-week').value, 10);
+      try {
+        const imported = decodeBase64ToPlan(raw);
+        weeksData[targetWeek] = imported;
+        selectedWeek = targetWeek;
+        selectedDay = imported.length > 0 ? imported[0].day : getTodayDayIndex();
+        document.getElementById('import-input').value = '';
+        renderAll();
+        switchTab('scheda');
+        showToast(`Scheda caricata in ${WEEK_LABELS[targetWeek]}!`);
+      } catch (e) {
+        showToast('Codice non valido: ' + e.message, true);
+      }
+    }
 
-                panX = mouseX - (mouseX - panX) * zoomFactor;
-                panY = mouseY - (mouseY - panY) * zoomFactor;
-                scale = newScale;
-            }
-        });
+    function resetToSamplePlan() {
+      weeksData = buildSampleWeeks();
+      historyLog = MOCK_HISTORY_JSON.map(item => ({ ...item }));
+      saveHistoryToStorage();
+      selectedWeek = 1;
+      selectedDay = getTodayDayIndex();
+      renderAll();
+      showToast('Dati demo ripristinati');
+    }
 
-        document.getElementById('btn-zoom-in').onclick = () => { scale = Math.min(2.5, scale * 1.2); };
-        document.getElementById('btn-zoom-out').onclick = () => { scale = Math.max(0.35, scale / 1.2); };
-        document.getElementById('btn-reset-view').onclick = () => {
-            scale = 1.0;
-            panX = width / 2 - 100;
-            panY = height / 2;
-        };
-
-        function checkGameMilestones() {
-            const statusText = document.getElementById('status-text');
-            const rfKeypad = nodesData["tactile_keypad"];
-            const rfTx = nodesData["rf_transmitter"];
-            const controllerPad = document.getElementById('remote-controller');
-
-            let totalStages = 0;
-            let unlockedStages = 0;
-            for (let k in nodesData) {
-                totalStages += nodesData[k].maxStage + 1;
-                unlockedStages += (nodesData[k].stage + 1);
-            }
-
-            const percent = Math.floor((unlockedStages / totalStages) * 100);
-            statusText.innerText = `Schematic System Evolution: ${percent}% Complete`;
-
-            if (rfKeypad.stage >= 0 && rfTx.stage >= 0) {
-                controllerPad.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-10');
-            }
+    /**
+     * ============================================================================
+     * 10. STATISTICHE & GRAFICI (CHART.JS: CALORIE GIORNALIERE & PESO CORPOREO)
+     * ============================================================================
+     */
+    function setStatsRange(days) {
+      statsRangeDays = days;
+      [7, 14, 30].forEach(r => {
+        const btn = document.getElementById('range-btn-' + r);
+        if (r === days) {
+          btn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white shadow-sm transition';
+        } else {
+          btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
         }
+      });
+      renderStats();
+    }
 
-        ['up', 'down', 'left', 'right'].forEach(dir => {
-            const btn = document.getElementById(`btn-${dir}`);
-            if (btn) {
-                btn.addEventListener('click', () => {
-                    triggerRFWave(dir);
-                });
+    function addBodyWeightToday() {
+      const input = document.getElementById('weight-input');
+      const val = parseFloat(input.value);
+      if (isNaN(val) || val < 30 || val > 250) {
+        showToast('Inserisci un peso valido (30-250 kg)', true);
+        return;
+      }
+
+      const roundedWeight = Math.round(val * 10) / 10;
+      const todayISO = toLocalISODate(new Date());
+      let entry = historyLog.find(h => h.date === todayISO);
+
+      if (entry) {
+        entry.weight = roundedWeight;
+      } else {
+        historyLog.push({ date: todayISO, kcal: 0, weight: roundedWeight });
+        historyLog.sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      input.value = '';
+      saveHistoryToStorage();
+      renderStats();
+      showToast(`Peso di oggi salvato: ${roundedWeight} kg`);
+    }
+
+    function formatShortDateLabel(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      return dateObj.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+    }
+
+    function renderStats() {
+      const todayISO = toLocalISODate(new Date());
+      const slice = historyLog.slice(-statsRangeDays);
+
+      // Metriche Calorie
+      const todayEntry = historyLog.find(h => h.date === todayISO);
+      const todayKcal = todayEntry ? todayEntry.kcal : 0;
+      const totalKcal = slice.reduce((acc, item) => acc + item.kcal, 0);
+      const avgKcal = slice.length > 0 ? Math.round(totalKcal / slice.length) : 0;
+      const activeDaysCount = slice.filter(item => item.kcal > 0).length;
+
+      document.getElementById('stat-today-kcal').textContent = `${todayKcal} kcal`;
+      document.getElementById('stat-avg-kcal').textContent = `${avgKcal} kcal/giorno`;
+      document.getElementById('stat-active-days').textContent = `${activeDaysCount}/${slice.length} gg attivi`;
+
+      // Metriche Peso Corporeo
+      const weightEntries = slice.filter(item => item.weight !== null && item.weight !== undefined);
+      const allWeightEntries = historyLog.filter(item => item.weight !== null && item.weight !== undefined);
+      const latestWeight = allWeightEntries.length > 0 ? allWeightEntries[allWeightEntries.length - 1].weight : null;
+
+      document.getElementById('stat-current-weight').textContent = latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : '--';
+
+      const deltaEl = document.getElementById('stat-weight-delta');
+      if (weightEntries.length >= 2) {
+        const diff = weightEntries[weightEntries.length - 1].weight - weightEntries[0].weight;
+        const sign = diff > 0 ? '+' : '';
+        deltaEl.textContent = `(${sign}${diff.toFixed(1)} kg)`;
+        deltaEl.className = diff <= 0
+          ? 'ml-1.5 text-[11px] font-semibold text-emerald-400'
+          : 'ml-1.5 text-[11px] font-semibold text-amber-400';
+      } else {
+        deltaEl.textContent = '';
+      }
+
+      renderCaloriesChart(slice, todayISO);
+      renderWeightChart(slice);
+    }
+
+    function renderCaloriesChart(slice, todayISO) {
+      const ctx = document.getElementById('calories-chart');
+      if (!ctx) return;
+
+      const labels = slice.map(item => formatShortDateLabel(item.date));
+      // Giorni di riposo (0 kcal) mostrano una tacca minima visiva per distinguerli chiaramente
+      const dataValues = slice.map(item => (item.kcal === 0 ? 18 : item.kcal));
+      const barColors = slice.map(item => {
+        if (item.date === todayISO) return '#34d399'; // Verde smeraldo brillante per Oggi
+        if (item.kcal === 0) return '#334155';        // Grigio ardesia per Riposo
+        return '#6366f1';                             // Indaco per giorni di allenamento
+      });
+
+      if (caloriesChartInstance) {
+        caloriesChartInstance.destroy();
+      }
+
+      caloriesChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            data: dataValues,
+            backgroundColor: barColors,
+            borderRadius: 6,
+            borderSkipped: false,
+            barPercentage: statsRangeDays === 30 ? 0.72 : 0.62,
+            categoryPercentage: 0.85
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#f8fafc',
+              bodyColor: '#34d399',
+              borderColor: '#334155',
+              borderWidth: 1,
+              padding: 10,
+              displayColors: false,
+              callbacks: {
+                label: (context) => {
+                  const realKcal = slice[context.dataIndex].kcal;
+                  return realKcal === 0 ? 'Giorno di riposo (0 kcal)' : `${realKcal} kcal bruciate`;
+                }
+              }
             }
-        });
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#64748b',
+                font: { size: 10, family: 'Inter' },
+                maxTicksLimit: statsRangeDays === 30 ? 6 : 7
+              }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(51, 65, 85, 0.35)' },
+              border: { display: false },
+              ticks: {
+                color: '#64748b',
+                font: { size: 10, family: 'Inter' },
+                maxTicksLimit: 4
+              }
+            }
+          }
+        }
+      });
+    }
 
-        window.addEventListener('resize', () => {
-            width = canvas.width = container.clientWidth;
-            height = canvas.height = container.clientHeight;
-        });
+    function renderWeightChart(slice) {
+      const ctx = document.getElementById('weight-chart');
+      if (!ctx) return;
 
-        // Start Loop
-        render();
-    </script>
+      const labels = slice.map(item => formatShortDateLabel(item.date));
+      const weightValues = slice.map(item => item.weight);
+
+      if (weightChartInstance) {
+        weightChartInstance.destroy();
+      }
+
+      weightChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data: weightValues,
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            spanGaps: true,
+            fill: true,
+            pointRadius: statsRangeDays === 30 ? 3 : 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#10b981',
+            pointBorderColor: '#0f172a',
+            pointBorderWidth: 1.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#f8fafc',
+              bodyColor: '#34d399',
+              borderColor: '#334155',
+              borderWidth: 1,
+              padding: 10,
+              displayColors: false,
+              callbacks: {
+                label: (context) => `${context.parsed.y.toFixed(1)} kg`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#64748b',
+                font: { size: 10, family: 'Inter' },
+                maxTicksLimit: statsRangeDays === 30 ? 6 : 7
+              }
+            },
+            y: {
+              grid: { color: 'rgba(51, 65, 85, 0.35)' },
+              border: { display: false },
+              ticks: {
+                color: '#64748b',
+                font: { size: 10, family: 'Inter' },
+                maxTicksLimit: 4,
+                callback: (val) => `${val} kg`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 11. NAVIGAZIONE TAB & TOAST
+     * ============================================================================
+     */
+    function switchTab(tabName) {
+      ['scheda', 'qr', 'stats'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-emerald-400', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      if (tabName === 'qr') {
+        renderQRAndShare(encodePlanToBase64(weeksData[selectedWeek]));
+      } else if (tabName === 'stats') {
+        renderStats();
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-msg');
+
+      inner.className = isError
+        ? 'bg-rose-500 text-white font-semibold text-xs px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2'
+        : 'bg-emerald-500 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2';
+      icon.textContent = isError ? '!' : '✓';
+      text.textContent = msg;
+
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2500);
+    }
+  </script>
 </body>
 </html>
