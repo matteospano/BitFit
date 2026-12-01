@@ -23,13 +23,7 @@ Una live demo è disponibile anche su:
   - Settimana corrente
   - Prossima settimana
 - Aggiunta e modifica degli esercizi tramite menu a cascata.
-- Selezione di:
-  - gruppo muscolare;
-  - esercizio;
-  - attrezzo;
-  - numero di serie;
-  - ripetizioni o minuti;
-  - peso, livello o velocità.
+- Selezione di gruppo muscolare, esercizio, attrezzo, serie, ripetizioni o minuti e peso, livello o velocità.
 - Unità contestuali: gli esercizi cardio usano i minuti, mentre gli esercizi di forza usano le ripetizioni.
 - Spunta per segnare un esercizio come completato.
 - Indicazione dei giorni passati ancora incompleti con un punto esclamativo rosso.
@@ -94,13 +88,7 @@ La persistenza è locale al browser e non viene sincronizzata tra dispositivi. P
 
 ## Stima delle calorie
 
-Le calorie sono una stima dimostrativa, calcolata in base a:
-
-- gruppo muscolare;
-- serie;
-- ripetizioni o durata;
-- peso o livello;
-- modalità cardio o forza.
+Le calorie sono una stima dimostrativa, calcolata in base al gruppo muscolare, alle serie, alle ripetizioni o alla durata, al peso o livello e alla modalità cardio o forza.
 
 Non deve essere considerata una misurazione medica o una stima scientificamente precisa del consumo energetico.
 
@@ -111,7 +99,7 @@ Non deve essere considerata una misurazione medica o una stima scientificamente 
 - JavaScript vanilla
 - [QRCode.js](https://github.com/davidshimjs/qrcodejs) per la generazione dei QR Code
 - [Chart.js](https://www.chartjs.org/) per i grafici
-- `localStorage` per la persistenza offline
+- `localStorage` per la persistenza locale
 - Base64 URL-safe e bit-packing per la condivisione compatta
 
 ## Struttura del progetto
@@ -137,8 +125,8 @@ BitFit nasce come micro-applicazione pratica e come esercizio di progettazione d
 
 - niente registrazione;
 - non necessita di un backend;
-- condivisione istantanea offline tra dispositivi;
-- dati leggibili anche offline dopo il caricamento iniziale;
+- condivisione istantanea della scheda tramite codice, link o QR;
+- dati salvati localmente;
 - formato compatto e versionabile;
 - interfaccia pensata soprattutto per lo smartphone.
 
@@ -146,4 +134,16 @@ Il progetto mostra come un vincolo tecnico — rappresentare una scheda con poch
 
 ## Stato del progetto
 
-BitFit è un prototipo front-end/demo. Non è ancora una PWA installabile né un'app nativa per Android o iOS. I dati non vengono sincronizzati con un account e la tassonomia degli esercizi è attualmente definita nel codice. Il progetto potrebbe diventare un'app mobile molto leggera e performante.
+BitFit è un prototipo front-end/demo. Non è ancora una PWA installabile né un'app nativa per Android o iOS. I dati non vengono sincronizzati con un account e la tassonomia degli esercizi è attualmente definita nel codice.
+
+### Possibile evoluzione: app mobile leggera e personalizzabile
+
+BitFit potrebbe evolvere in un'app mobile progettata per avere un ingombro contenuto e usare poca memoria durante l'esecuzione. Le operazioni principali sarebbero mostrare la scheda, consultare il dizionario degli esercizi, aggiornare i dati locali e calcolare le stime degli esercizi completati. Non servirebbero un account, un database remoto o una sincronizzazione continua.
+
+Anche i dati conservati sul dispositivo sarebbero ridotti. Come ordine di grandezza, il dizionario degli esercizi e dei relativi valori predefiniti potrebbe occupare circa **5–20 KB** in formato JSON. Un registro giornaliero con data, calorie e peso potrebbe occupare circa **20–30 KB per anno** in JSON, a seconda dei campi e della formattazione; uno storico di un mese sarebbe nell'ordine di pochi KB. Sono stime indicative dei soli dati, che dipendono dal formato e dal numero di esercizi e misurazioni personalizzati. Non rappresentano la dimensione totale dell'app, che dipende anche dal codice, dalle immagini, dalle librerie e dalla tecnologia usata per distribuirla.
+
+Una schermata dedicata potrebbe consentire di personalizzare il dizionario: modificare i valori predefiniti di un esercizio (per esempio, impostare tapis roulant a 6 serie da 5 minuti) e aggiungere attività personalizzate. Queste potrebbero avere una stima configurabile o un valore calorico inserito dall'utente, ad esempio una partita di calcetto registrata come 700 kcal. Le calorie inserite o stimate resterebbero indicazioni orientative, non misurazioni precise.
+
+Per evitare lavoro non necessario durante l'uso normale, la stringa Base64 e il QR Code potrebbero essere generati solo quando l'utente sceglie di condividere o esportare la scheda. Copiare una settimana, invece, duplicherebbe direttamente i suoi dati e azzererebbe le spunte senza prima codificarla. In questa possibile evoluzione, la codifica sarebbe un'operazione su richiesta; il prototipo attuale, invece, aggiorna la codifica anche durante il salvataggio e la gestione del link.
+
+Queste sono idee per una possibile evoluzione, non funzionalità già implementate nella demo.
