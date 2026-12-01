@@ -9,6 +9,8 @@ La scheda può essere modificata direttamente dal browser, salvata sul dispositi
 Apri `index.html` in un browser moderno, preferibilmente da smartphone.
 
 Il progetto è una demo front-end completamente contenuta in un singolo file HTML. Le librerie grafiche e il generatore QR vengono caricati tramite CDN, quindi al primo caricamento è necessaria una connessione Internet.
+Una live demo è disponibile anche su:
+[codepen.io/editor/matteospano/pen/01a23279...](https://codepen.io/editor/matteospano/pen/01a23279-3120-7bb8-9a15-7d9a32f8715a).
 
 ## Funzionalità principali
 
@@ -134,14 +136,14 @@ Poi visita [http://localhost:8000](http://localhost:8000).
 BitFit nasce come micro-applicazione pratica e come esercizio di progettazione di una soluzione **stateless**, portabile e a basso attrito:
 
 - niente registrazione;
-- niente backend obbligatorio;
-- condivisione istantanea tra dispositivi;
+- non necessita di un backend;
+- condivisione istantanea offline tra dispositivi;
 - dati leggibili anche offline dopo il caricamento iniziale;
 - formato compatto e versionabile;
-- interfaccia pensata prima di tutto per lo smartphone.
+- interfaccia pensata soprattutto per lo smartphone.
 
 Il progetto mostra come un vincolo tecnico — rappresentare una scheda con pochi bit — possa diventare una caratteristica di prodotto: una scheda facile da salvare, trasferire e condividere.
 
 ## Stato del progetto
 
-BitFit è un prototipo front-end/demo. Non è ancora una PWA installabile né un'app nativa per Android o iOS. I dati non vengono sincronizzati con un account e la tassonomia degli esercizi è attualmente definita nel codice.
+BitFit è un prototipo front-end/demo. Non è ancora una PWA installabile né un'app nativa per Android o iOS. I dati non vengono sincronizzati con un account e la tassonomia degli esercizi è attualmente definita nel codice. Il progetto potrebbe diventare un'app mobile molto leggera e performante.
