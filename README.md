@@ -1,65 +1,55 @@
 # BitFit
 
-**BitFit** è una web app mobile-first per creare e seguire una scheda di allenamento settimanale, con un focus sulla condivisione semplice e compatta dei dati.
+**BitFit** è una web app mobile-first per creare e seguire una scheda di allenamento settimanale, progettata attorno a un formato compatto per salvare, trasferire e condividere la scheda senza account, backend o database remoto.
 
-La scheda può essere modificata direttamente dal browser, salvata sul dispositivo e condivisa tramite una stringa codificata o un QR Code, senza account, backend o database remoto.
+L'utente può modificare gli esercizi direttamente dal browser, consultare grafici su peso e calorie salvati in locale e condividere la scheda tramite una stringa Base64 URL-safe, un link con hash o un QR Code.
 
 ## Demo
 
 Apri `index.html` in un browser moderno, preferibilmente da smartphone.
 
-Il progetto è una demo front-end completamente contenuta in un singolo file HTML. Le librerie grafiche e il generatore QR vengono caricati tramite CDN, quindi al primo caricamento è necessaria una connessione Internet.
+Il progetto è una demo front-end contenuta in un singolo file HTML. Le librerie per grafici e QR Code vengono caricate tramite CDN, quindi al primo caricamento è necessaria una connessione Internet. La demo include inoltre uno storico mock di 30 giorni per rendere subito esplorabili i grafici.
+
 Una live demo è disponibile anche su:
-[codepen.io/editor/matteospano/pen/01a23279...](https://codepen.io/editor/matteospano/pen/01a23279-3120-7bb8-9a15-7d9a32f8715a).
+[codepen.io/editor/matteospano/pen/01a23279-3120-7bb8-9a15-7d9a32f8715a](https://codepen.io/editor/matteospano/pen/01a23279-3120-7bb8-9a15-7d9a32f8715a).
 
 ## Funzionalità principali
 
 ### Scheda
 
-- Visualizzazione giorno per giorno da lunedì a domenica.
-- Apertura automatica sul giorno corrente del dispositivo.
-- Gestione di tre periodi:
-  - Settimana scorsa
-  - Settimana corrente
-  - Prossima settimana
-- Aggiunta e modifica degli esercizi tramite menu a cascata.
-- Selezione di gruppo muscolare, esercizio, attrezzo, serie, ripetizioni o minuti e peso, livello o velocità.
+- Visualizzazione giorno per giorno da lunedì a domenica, con apertura automatica sul giorno corrente del dispositivo.
+- Gestione di tre settimane: **Settimana scorsa**, **Settimana corrente** e **Prossima settimana**.
+- Creazione e modifica degli esercizi tramite menu a cascata (gruppo muscolare, esercizio, attrezzo, serie, ripetizioni o minuti e peso, livello o velocità).
 - Unità contestuali: gli esercizi cardio usano i minuti, mentre gli esercizi di forza usano le ripetizioni.
 - Spunta per segnare un esercizio come completato.
-- Indicazione dei giorni passati ancora incompleti con un punto esclamativo rosso.
-- Possibilità di spostare a oggi un esercizio non completato di un giorno passato.
-- Copia rapida della scheda nella settimana successiva, con le spunte azzerate.
-- Conferma prima dell'eliminazione di un esercizio, con avviso specifico se era già stato completato.
-- I giorni senza esercizi vengono mostrati come **Giorno di riposo**.
+- Segnalazione con punto esclamativo rosso sui giorni passati che contengono ancora esercizi non completati.
+- Possibilità di spostare a oggi un esercizio non completato appartenente a un giorno passato.
+- Copia rapida della scheda nella settimana successiva con azzeramento delle spunte.
+- Conferma prima dell'eliminazione di un esercizio, con avviso aggiuntivo se l'esercizio risulta già completato.
+- Visualizzazione dei giorni vuoti come **Giorno di riposo**.
 
 ### Statistiche
 
-La sezione Statistiche è centrata su grafici e indicatori utili, senza esporre i dettagli tecnici della codifica:
+La sezione Statistiche è focalizzata su grafici e indicatori sintetici, senza esporre i dettagli della codifica binaria:
 
-- grafico delle calorie bruciate per giorno;
-- grafico dell'andamento del peso corporeo;
-- intervalli selezionabili di 7, 14 o 30 giorni;
-- distinzione visiva tra allenamento, riposo e giornata corrente;
-- media delle calorie e numero di giorni attivi;
-- registrazione rapida del peso di oggi.
+- Grafico delle calorie bruciate per giorno.
+- Grafico dell'andamento del peso corporeo.
+- Filtri temporali su **7**, **14** o **30** giorni.
+- Distinzione visiva tra giornate di allenamento, giorni di riposo e giornata corrente.
+- Metriche sintetiche come media delle calorie e giorni attivi, insieme alla registrazione rapida del peso odierno.
 
-Le calorie vengono stimate in base agli esercizi completati. I dati storici vengono salvati localmente e la demo include uno storico iniziale mock di 30 giorni, con giornate di allenamento e riposo.
+Le calorie del giorno si aggiornano in base agli esercizi completati; i dati storici sono salvati in locale e partono da un dataset mock di 30 giorni.
 
 ### Condivisione
 
 - Codifica della scheda in una stringa Base64 URL-safe.
-- Generazione automatica di un QR Code.
-- Creazione di un link condivisibile tramite hash URL (`#plan=...`).
-- Copia rapida del codice o del link.
-- Importazione di una scheda ricevuta incollando un codice o un link.
-- Scelta della settimana in cui importare la scheda.
+- Generazione automatica del QR Code e di un link condivisibile tramite hash URL (`#plan=...`).
+- Copia rapida di codice o link e importazione di una scheda ricevuta nella settimana selezionata.
 - Nessun login e nessun salvataggio su server.
 
 ## Codifica compatta
 
-Sotto il cofano ogni esercizio viene rappresentato in 32 bit. Il payload contiene inoltre un byte di intestazione con versione dello schema e numero di esercizi.
-
-Il formato attuale usa i bit per rappresentare:
+Ogni esercizio viene rappresentato in **32 bit**, preceduti da un byte di intestazione contenente la versione dello schema e il numero di esercizi.
 
 | Campo | Bit |
 |---|---:|
@@ -73,24 +63,19 @@ Il formato attuale usa i bit per rappresentare:
 | Completamento | 1 |
 | **Totale per esercizio** | **32** |
 
-I nomi degli esercizi e degli attrezzi non vengono inseriti direttamente nel QR: vengono ricostruiti utilizzando la tassonomia predefinita presente nell'applicazione. Il byte di versione permette di distinguere future evoluzioni del formato.
+I nomi di esercizi e attrezzi non viaggiano nel payload: vengono ricostruiti tramite la tassonomia predefinita nell'applicazione. Il byte di versione consente di gestire future evoluzioni del formato.
 
-## Persistenza locale
+## Persistenza locale e stima delle calorie
 
-BitFit usa `localStorage` per mantenere i dati sul dispositivo:
+BitFit utilizza `localStorage` per salvare sul dispositivo le schede delle tre settimane, lo stato di completamento degli esercizi, lo storico delle calorie e il peso corporeo. I dati non vengono sincronizzati automaticamente tra dispositivi.
 
-- schede delle tre settimane;
-- esercizi e stato di completamento;
-- storico delle calorie giornaliere;
-- misurazioni del peso corporeo.
+Le calorie sono una **stima dimostrativa** calcolata a partire da gruppo muscolare, serie, ripetizioni o durata, peso o livello e modalità cardio o forza. Non costituiscono una misurazione medica né una stima scientificamente precisa del dispendio energetico.
 
-La persistenza è locale al browser e non viene sincronizzata tra dispositivi. Per trasferire una scheda si utilizza il codice Base64, il link o il QR Code.
+## Decisioni di design e trade-off
 
-## Stima delle calorie
-
-Le calorie sono una stima dimostrativa, calcolata in base al gruppo muscolare, alle serie, alle ripetizioni o alla durata, al peso o livello e alla modalità cardio o forza.
-
-Non deve essere considerata una misurazione medica o una stima scientificamente precisa del consumo energetico.
+- **Zero backend e zero autenticazione:** riduce l'attrito nella condivisione immediata e azzera i costi server, al costo dell'assenza di sincronizzazione multi-device automatica.
+- **Tassonomia predefinita e bit-packing:** mantiene ridotta la dimensione della scheda da condividere via link o QR, richiedendo però un catalogo strutturato e una gestione attenta delle versioni.
+- **Separazione tra scheda condivisibile e storico:** il payload di condivisione resta leggero e focalizzato sulla scheda, mentre storico pesi e calorie restano salvati in locale.
 
 ## Stack tecnologico
 
@@ -100,18 +85,18 @@ Non deve essere considerata una misurazione medica o una stima scientificamente 
 - [QRCode.js](https://github.com/davidshimjs/qrcodejs) per la generazione dei QR Code
 - [Chart.js](https://www.chartjs.org/) per i grafici
 - `localStorage` per la persistenza locale
-- Base64 URL-safe e bit-packing per la condivisione compatta
+- Base64 URL-safe e bit-packing per la codifica dei dati
 
 ## Struttura del progetto
 
 ```text
 BitFit/
-└── index.html    # interfaccia, logica applicativa, dati demo e codifica
+└── index.html    # interfaccia, logica applicativa, dati mock e codifica
 ```
 
 ## Esecuzione locale
 
-È possibile aprire direttamente `index.html` nel browser. In alternativa, per simulare un normale ambiente web locale:
+Puoi aprire `index.html` direttamente nel browser oppure avviare un server locale:
 
 ```bash
 python3 -m http.server 8000
@@ -119,31 +104,27 @@ python3 -m http.server 8000
 
 Poi visita [http://localhost:8000](http://localhost:8000).
 
-## Obiettivi del progetto
+## Stato del progetto e open point
 
-BitFit nasce come micro-applicazione pratica e come esercizio di progettazione di una soluzione **stateless**, portabile e a basso attrito:
+BitFit è un prototipo front-end/demo: non è ancora una PWA installabile né un'app nativa Android/iOS, non prevede sincronizzazione con account e usa una tassonomia definita nel codice.
 
-- niente registrazione;
-- non necessita di un backend;
-- condivisione istantanea della scheda tramite codice, link o QR;
-- dati salvati localmente;
-- formato compatto e versionabile;
-- interfaccia pensata soprattutto per lo smartphone.
+Tra i principali **open point** da valutare in una fase successiva:
 
-Il progetto mostra come un vincolo tecnico — rappresentare una scheda con pochi bit — possa diventare una caratteristica di prodotto: una scheda facile da salvare, trasferire e condividere.
+- **Evoluzione della tassonomia e retrocompatibilità:** come gestire nuovi esercizi o gruppi muscolari senza invalidare i QR code generati con versioni precedenti.
+- **Densità del QR Code:** definire limiti pratici o ottimizzazioni aggiuntive al crescere del numero di esercizi codificati.
+- **Fuso orario e cambio giorno:** gestire eventuali disallineamenti dell'orologio locale o cambi di data durante l'uso.
+- **Conflitti in importazione:** definire il comportamento predefinito (sovrascrittura, merge o conferma) quando si importa una scheda su una settimana già popolata.
 
-## Stato del progetto
+## Possibile evoluzione
 
-BitFit è un prototipo front-end/demo. Non è ancora una PWA installabile né un'app nativa per Android o iOS. I dati non vengono sincronizzati con un account e la tassonomia degli esercizi è attualmente definita nel codice.
+BitFit potrebbe evolvere in un'app mobile leggera, con ingombro e consumo di memoria contenuti, basata su operazioni locali (lettura scheda, consultazione dizionario, aggiornamento dati e calcolo delle stime) senza account o database remoto.
 
-### Possibile evoluzione: app mobile leggera e personalizzabile
+Come ordine di grandezza indicativo dei soli dati in formato JSON, un dizionario di esercizi con valori predefiniti può occupare circa **5–20 KB**, mentre un registro giornaliero di date, calorie e pesi può attestarsi intorno ai **20–30 KB per anno** (con uno storico mensile di pochi KB), a seconda di campi, formattazione e personalizzazioni. Tali stime riguardano esclusivamente i dati e non la dimensione complessiva dell'app.
 
-BitFit potrebbe evolvere in un'app mobile progettata per avere un ingombro contenuto e usare poca memoria durante l'esecuzione. Le operazioni principali sarebbero mostrare la scheda, consultare il dizionario degli esercizi, aggiornare i dati locali e calcolare le stime degli esercizi completati. Non servirebbero un account, un database remoto o una sincronizzazione continua.
+Tra le evoluzioni ipotizzabili:
 
-Anche i dati conservati sul dispositivo sarebbero ridotti. Come ordine di grandezza, il dizionario degli esercizi e dei relativi valori predefiniti potrebbe occupare circa **5–20 KB** in formato JSON. Un registro giornaliero con data, calorie e peso potrebbe occupare circa **20–30 KB per anno** in JSON, a seconda dei campi e della formattazione; uno storico di un mese sarebbe nell'ordine di pochi KB. Sono stime indicative dei soli dati, che dipendono dal formato e dal numero di esercizi e misurazioni personalizzati. Non rappresentano la dimensione totale dell'app, che dipende anche dal codice, dalle immagini, dalle librerie e dalla tecnologia usata per distribuirla.
+- **Personalizzazione del dizionario:** modifica dei valori predefiniti di un esercizio (ad esempio precompilare *6 serie da 5 minuti, livello 10* per il proprio tapis roulant) e aggiunta di attività personalizzate con valore calorico manuale (come *700 kcal* per una partita di calcetto).
+- **Generazione on-demand di Base64 e QR:** calcolo della stringa e del QR Code solo all'atto dell'esportazione o condivisione, duplicando e resettando le spunte direttamente sui dati quando si copia una settimana.
+- **Backup locale e supporto offline completo:** esportazione/importazione di un backup JSON locale per il cambio dispositivo e caching offline delle risorse per l'uso senza rete.
 
-Una schermata dedicata potrebbe consentire di personalizzare il dizionario: modificare i valori predefiniti di un esercizio (per esempio, impostare tapis roulant a 6 serie da 5 minuti) e aggiungere attività personalizzate. Queste potrebbero avere una stima configurabile o un valore calorico inserito dall'utente, ad esempio una partita di calcetto registrata come 700 kcal. Le calorie inserite o stimate resterebbero indicazioni orientative, non misurazioni precise.
-
-Per evitare lavoro non necessario durante l'uso normale, la stringa Base64 e il QR Code potrebbero essere generati solo quando l'utente sceglie di condividere o esportare la scheda. Copiare una settimana, invece, duplicherebbe direttamente i suoi dati e azzererebbe le spunte senza prima codificarla. In questa possibile evoluzione, la codifica sarebbe un'operazione su richiesta; il prototipo attuale, invece, aggiorna la codifica anche durante il salvataggio e la gestione del link.
-
-Queste sono idee per una possibile evoluzione, non funzionalità già implementate nella demo.
+Le sezioni su stato, open point e possibile evoluzione descrivono ipotesi di sviluppo e limiti attuali, non funzionalità già presenti nella demo.
