@@ -44,7 +44,7 @@
 ### v1.0 — Attuale
 
 - Esportazione del prompt AI in evidenza anche nella scheda Condividi.
-- Card esercizio a tre colonne, controlli rapidi del carico e azione di spostamento/anticipo fruibile da mobile.
+- Riorganizzazione UI card esercizio a tre colonne, controlli rapidi del carico e azione di spostamento/anticipo fruibile da mobile.
 - Copia di un giorno verso un altro giorno e miglioramenti alla copia delle settimane.
 - QR e condivisione della settimana scelta; selezioni in ordine cronologico.
 - Timer in pannello dedicato con preset da 30, 60, 90 secondi, 3 e 5 minuti.
@@ -53,20 +53,32 @@
 
 ### v0.5
 
-- Modifica rapida del carico dalla card, note per esercizio e timer minimalista nell’header.
-- Prompt AI disponibile anche in Condividi.
+- Modifica rapida del carico dalla card.
+- Note brevi per esercizio, riportate nella creazione del prompt AI, esclusione delle note dalla codifica condivisibile.
+- Timer minimalista nell’header con preset temporali.
 
 ### v0.4
 
-- Esercizi personalizzati, prompt AI, shift settimanale, auto-copia e compattazione mensile dello storico.
+- Aggiunta la gestione degli esercizi e delle attività personalizzate, con valori e calorie configurabili.
+- Aggiunta l’esportazione di un prompt strutturato da usare con un servizio AI.
+- Introdotti lo spostamento automatico delle settimane al lunedì e l’opzione di auto-copia della settimana successiva.
+- Aggiunto il compattamento mensile delle misurazioni più vecchie di tre mesi.
 
 ### v0.3
 
+- Grafico delle calorie bruciate per giorno.
+- Grafico dell'andamento del peso corporeo.
+- Filtri temporali su **7**, **14** o **30** giorni.
+- Distinzione visiva tra giornate di allenamento, giorni di riposo e giornata corrente.
+- Metriche sintetiche come media delle calorie e giorni attivi, insieme alla registrazione rapida del peso odierno.
 - Ricalcolo retroattivo delle calorie e anticipazione degli esercizi futuri.
 
 ### v0.1–v0.2
 
-- Onboarding, PWA, backup, scheda settimanale, statistiche e condivisione QR.
+- Onboarding (BitFit è un prototipo front-end/demo), PWA, backup, scheda settimanale, statistiche e condivisione QR.
+- Onboarding con programmi predefiniti, prototipo front-end/demo.
+- Aggiunti impostazioni, supporto PWA, backup JSON e preferenze di visualizzazione.
+- Generazione scheda settimanale, statistiche, condivisione via QR e codifica compatta.
 
 ## Possibili miglioramenti — v1.1
 
