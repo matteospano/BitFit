@@ -28,7 +28,6 @@
 - Note brevi per esercizio; esclusione delle note dalla codifica condivisibile.
 - Timer minimalista nell’header.
 - Prompt AI disponibile anche in Condividi.
-- Valore applicativo aggiornato a `0.5`.
 
 ### v0.4
 
