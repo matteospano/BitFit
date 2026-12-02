@@ -102,6 +102,21 @@
       margin: 0 auto;
       border-radius: 14px;
     }
+
+    /* Overlay azione Sposta/Anticipa in basso a destra (onhover su desktop + tap su mobile) */
+    .corner-action-btn {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(2px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .ex-card:hover .corner-action-btn,
+    .ex-card.show-corner-action .corner-action-btn {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -118,7 +133,7 @@
 
       <div class="flex items-center gap-1.5">
         <!-- Timer recupero minimalista -->
-        <button id="rest-timer-chip" onclick="toggleRestTimer()" oncontextmenu="cycleRestPreset(event)" title="Tap: avvia/pausa · Doppio tap o tasto destro: cambia durata" class="text-xs font-extrabold px-2.5 py-1 rounded-full border transition active:scale-95 tabular-nums" style="background-color: var(--accent-soft); border-color: transparent; color: var(--accent-text);">
+        <button id="rest-timer-chip" onclick="openTimerPopup()" title="Apri timer di recupero" class="text-xs font-extrabold px-2.5 py-1 rounded-full border transition active:scale-95 tabular-nums" style="background-color: var(--accent-soft); border-color: transparent; color: var(--accent-text);">
           ⏱ 90s
         </button>
 
@@ -134,20 +149,38 @@
         </button>
       </div>
     </div>
-
-    <!-- Barra rapida presets timer quando attivo o in pausa -->
-    <div id="rest-timer-bar" class="hidden border-t px-4 py-1.5" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
-      <div class="max-w-lg mx-auto flex items-center justify-between text-[11px] font-bold">
-        <div class="flex items-center gap-1.5">
-          <span style="color: var(--text-muted);">Recupero:</span>
-          <button onclick="selectRestDuration(60)" id="rest-p-60" class="px-2 py-0.5 rounded-lg border">60s</button>
-          <button onclick="selectRestDuration(90)" id="rest-p-90" class="px-2 py-0.5 rounded-lg border">90s</button>
-          <button onclick="selectRestDuration(120)" id="rest-p-120" class="px-2 py-0.5 rounded-lg border">120s</button>
-        </div>
-        <button onclick="resetRestTimer()" class="text-[11px] font-bold" style="color: var(--text-muted);">Reset</button>
-      </div>
-    </div>
   </header>
+
+  <!-- ==================== POPUP SUPERIORE TIMER RECUPERO (PUNTO 6) ==================== -->
+  <div id="timer-top-popup" class="fixed top-0 inset-x-0 z-40 hidden border-b shadow-xl backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-surface) 97%, transparent); border-color: var(--border-color);">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-4 flex flex-col justify-between" style="min-height: 176px;">
+      <!-- Riga superiore compatta: presets + reset + X -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1 flex-wrap text-[11px] font-bold">
+          <span style="color: var(--text-muted);">Recupero:</span>
+          <button onclick="selectRestDuration(30)" id="rest-p-30" class="rest-preset-btn px-1.5 py-0.5 rounded-md border">30s</button>
+          <button onclick="selectRestDuration(45)" id="rest-p-45" class="rest-preset-btn px-1.5 py-0.5 rounded-md border">45s</button>
+          <button onclick="selectRestDuration(60)" id="rest-p-60" class="rest-preset-btn px-1.5 py-0.5 rounded-md border">60s</button>
+          <button onclick="selectRestDuration(90)" id="rest-p-90" class="rest-preset-btn px-1.5 py-0.5 rounded-md border">90s</button>
+          <button onclick="selectRestDuration(120)" id="rest-p-120" class="rest-preset-btn px-1.5 py-0.5 rounded-md border">120s</button>
+          <button onclick="selectRestDuration(180)" id="rest-p-180" class="rest-preset-btn px-1.5 py-0.5 rounded-md border">180s</button>
+          <button onclick="resetRestTimer()" class="ml-1 px-1.5 py-0.5 rounded-md underline" style="color: var(--text-muted);">Reset</button>
+        </div>
+
+        <button onclick="closeTimerPopup()" aria-label="Chiudi timer" class="w-7 h-7 rounded-full flex items-center justify-center app-subtle text-xs font-extrabold shrink-0">✕</button>
+      </div>
+
+      <!-- Numero gigante cliccabile per pausa/avvio -->
+      <button type="button" onclick="toggleRestTimer()" class="flex-1 flex flex-col items-center justify-center py-2 select-none active:scale-98 transition">
+        <span id="timer-giant-display" class="text-6xl sm:text-7xl font-extrabold tracking-tight tabular-nums leading-none" style="color: var(--accent);">
+          01:30
+        </span>
+        <span id="timer-status-hint" class="text-[11px] font-bold mt-1.5 uppercase tracking-wider" style="color: var(--text-muted);">
+          Tocca il numero per avviare
+        </span>
+      </button>
+    </div>
+  </div>
 
   <!-- MAIN CONTENT -->
   <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-24">
@@ -167,25 +200,34 @@
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
-          <span>Copia nella prossima</span>
+          <span id="btn-copy-next-label">Copia nella prossima</span>
         </button>
       </div>
 
       <!-- Giorni Lun - Dom -->
       <div id="day-pills" class="grid grid-cols-7 gap-1.5"></div>
 
-      <!-- Intestazione Giorno + Aggiungi -->
-      <div class="flex items-center justify-between pt-1">
-        <div>
+      <!-- Intestazione Giorno + Copia giorno + Aggiungi -->
+      <div class="flex items-center justify-between pt-1 gap-2">
+        <div class="min-w-0">
           <h2 id="current-day-title" class="text-lg font-extrabold tracking-tight">Mercoledì</h2>
           <p id="current-day-subtitle" class="text-xs font-medium" style="color: var(--text-muted);">Oggi · 3 esercizi</p>
         </div>
-        <button onclick="openExerciseModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition active:scale-95 flex items-center gap-1.5" style="background-color: var(--accent);">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Aggiungi</span>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-copy-day" onclick="openCopyDayModal()" class="px-2.5 py-2 rounded-xl text-xs font-bold border transition active:scale-95 flex items-center gap-1" style="background-color: var(--bg-surface); border-color: var(--border-color); color: var(--text-main);">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2" />
+            </svg>
+            <span>Copia giorno</span>
+          </button>
+
+          <button onclick="openExerciseModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition active:scale-95 flex items-center gap-1.5" style="background-color: var(--accent);">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Aggiungi</span>
+          </button>
+        </div>
       </div>
 
       <!-- Lista Esercizi del Giorno -->
@@ -227,7 +269,7 @@
             <p id="stat-weight-summary" class="text-xl font-extrabold mt-0.5">—</p>
           </div>
           <button id="btn-log-today-weight" onclick="toggleWeightInput()" class="px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95" style="background-color: var(--accent-soft); color: var(--accent-text);">
-            Registra peso oggi
+            Registra peso
           </button>
         </div>
 
@@ -247,10 +289,18 @@
 
     <!-- ==================== TAB 3: CONDIVIDI ==================== -->
     <section id="view-share" class="hidden space-y-4">
+      <!-- Card 1: QR Code con selettore settimana -->
       <div class="app-card rounded-2xl p-5 text-center space-y-4">
-        <div>
-          <h2 id="share-week-label" class="text-base font-extrabold">Condividi Settimana Corrente</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Scansiona il QR o copia il codice per passare la scheda senza account</p>
+        <div class="space-y-2">
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <h2 class="text-base font-extrabold">Condividi</h2>
+            <select id="share-week-select" onchange="onShareWeekChange()" class="app-input text-xs font-extrabold px-3 py-1.5 rounded-xl" style="color: var(--accent-text);">
+              <option value="0">Settimana Corrente</option>
+              <option value="1">Prossima Settimana</option>
+              <option value="-1">Settimana Scorsa</option>
+            </select>
+          </div>
+          <p class="text-xs" style="color: var(--text-muted);">Scansiona il QR o copia il codice per passare la scheda senza account</p>
         </div>
 
         <div class="inline-block p-4 rounded-2xl bg-white border" style="border-color: var(--border-color);">
@@ -267,6 +317,7 @@
         </div>
       </div>
 
+      <!-- Card 2: Importa scheda -->
       <div class="app-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-extrabold">Importa una scheda</h3>
@@ -280,6 +331,25 @@
         <button onclick="importPlanFromInput()" class="w-full py-2.5 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--accent);">
           Carica scheda
         </button>
+      </div>
+
+      <!-- Card 3: Esporta prompt per AI (Punto 1) -->
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--warm-soft); color: var(--warm-accent);">Coach AI</span>
+            <h3 class="text-sm font-extrabold mt-1">Esporta prompt per AI</h3>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted);">Riepilogo pronto con profilo, storico pesi e schede settimanali da incollare su ChatGPT, Gemini o Claude.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="openAiPromptModal()" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition active:scale-95" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+            Anteprima testo
+          </button>
+          <button onclick="copyAiPromptDirect()" class="py-2.5 px-3 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--warm-accent);">
+            Copia prompt
+          </button>
+        </div>
       </div>
     </section>
 
@@ -310,6 +380,47 @@
       </button>
     </div>
   </nav>
+
+  <!-- ==================== MODAL: COPIA GIORNO SINGOLO (PUNTO 8) ==================== -->
+  <div id="copy-day-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="app-card w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Copia esercizi del giorno</h3>
+        <button onclick="closeCopyDayModal()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
+      </div>
+
+      <p id="copy-day-desc" class="text-xs" style="color: var(--text-muted);">Scegli su quale giorno copiare gli esercizi (le spunte verranno azzerate).</p>
+
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Settimana di destinazione</label>
+          <select id="copy-day-target-week" class="app-input w-full px-3 py-2.5 rounded-xl text-xs font-bold">
+            <option value="0">Settimana Corrente</option>
+            <option value="1">Prossima Settimana</option>
+            <option value="-1">Settimana Scorsa</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Giorno di destinazione</label>
+          <select id="copy-day-target-day" class="app-input w-full px-3 py-2.5 rounded-xl text-xs font-bold"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Modalità</label>
+          <select id="copy-day-mode" class="app-input w-full px-3 py-2.5 rounded-xl text-xs font-bold">
+            <option value="append">Aggiungi agli esercizi esistenti</option>
+            <option value="replace">Sostituisci gli esercizi del giorno</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button onclick="closeCopyDayModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-color);">Annulla</button>
+        <button onclick="confirmCopyDay()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Copia</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== MODAL: AGGIUNGI / MODIFICA ESERCIZIO ==================== -->
   <div id="exercise-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
@@ -391,7 +502,7 @@
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-extrabold">Impostazioni</h3>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v0.5</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v1.0</span>
         </div>
         <button onclick="closeSettings()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
       </div>
@@ -428,7 +539,7 @@
         <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Auto-copia settimana successiva</p>
-            <p class="text-[11px]" style="color: var(--text-muted);">Al nuovo lunedì copia la scheda corrente nella prossima (spunte azzerate)</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Copia la settimana corrente nella prossima (subito se vuota e ad ogni nuovo lunedì)</p>
           </div>
           <label class="inline-flex items-center cursor-pointer shrink-0">
             <input type="checkbox" id="opt-autocopy-next" onchange="toggleAutoCopyNext(this.checked)" class="w-4 h-4 accent-[#265947]" />
@@ -610,7 +721,7 @@
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg opacity-0 pointer-events-none transition-opacity duration-200" style="background-color: #1F2421;"></div>
 
   <script>
-    const APP_VERSION = '0.5';
+    const APP_VERSION = '1.0';
     const STORAGE_KEY = 'bitfit_app_v4';
 
     const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
@@ -910,30 +1021,61 @@
       });
     }
 
-    // ==================== TIMER RECUPERO ====================
+    // ==================== TIMER RECUPERO POPUP SUPERIORE ====================
+    function formatSecondsMMSS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
     function renderRestTimerUI() {
       const chip = document.getElementById('rest-timer-chip');
-      const bar = document.getElementById('rest-timer-bar');
-      chip.textContent = restRunning ? `⏱ ${restRemainingSec}s` : `⏱ ${restRemainingSec}s${restRemainingSec !== (state.settings.restDefaultSec || 90) ? ' ⏸' : ''}`;
+      const giant = document.getElementById('timer-giant-display');
+      const hint = document.getElementById('timer-status-hint');
+      const defSec = state.settings.restDefaultSec || 90;
 
-      if (restRunning || restRemainingSec !== (state.settings.restDefaultSec || 90)) {
-        bar.classList.remove('hidden');
+      chip.textContent = restRunning ? `⏱ ${formatSecondsMMSS(restRemainingSec)}` : `⏱ ${restRemainingSec}s`;
+
+      if (restRunning) {
         chip.style.backgroundColor = 'var(--warm-soft)';
         chip.style.color = 'var(--warm-accent)';
       } else {
-        bar.classList.add('hidden');
         chip.style.backgroundColor = 'var(--accent-soft)';
         chip.style.color = 'var(--accent-text)';
       }
 
-      [60, 90, 120].forEach((sec) => {
+      if (giant) {
+        giant.textContent = formatSecondsMMSS(restRemainingSec);
+        giant.style.color = restRunning ? 'var(--warm-accent)' : 'var(--accent)';
+      }
+      if (hint) {
+        hint.textContent = restRunning
+          ? 'In corso · Tocca il numero per mettere in pausa'
+          : restRemainingSec < defSec && restRemainingSec > 0
+          ? 'In pausa · Tocca il numero per riprendere'
+          : 'Tocca il numero per avviare';
+      }
+
+      [30, 45, 60, 90, 120, 180].forEach((sec) => {
         const btn = document.getElementById(`rest-p-${sec}`);
         if (!btn) return;
-        const active = (state.settings.restDefaultSec || 90) === sec;
+        const active = defSec === sec;
         btn.style.backgroundColor = active ? 'var(--accent-soft)' : 'var(--bg-surface)';
         btn.style.borderColor = active ? 'var(--accent)' : 'var(--border-color)';
         btn.style.color = active ? 'var(--accent-text)' : 'var(--text-main)';
       });
+    }
+
+    function openTimerPopup() {
+      renderRestTimerUI();
+      const popup = document.getElementById('timer-top-popup');
+      popup.classList.remove('hidden');
+    }
+
+    function closeTimerPopup() {
+      const popup = document.getElementById('timer-top-popup');
+      popup.classList.add('hidden');
     }
 
     function toggleRestTimer() {
@@ -969,14 +1111,6 @@
       }, 1000);
     }
 
-    function cycleRestPreset(event) {
-      if (event) event.preventDefault();
-      const presets = [60, 90, 120];
-      const curr = state.settings.restDefaultSec || 90;
-      const next = presets[(presets.indexOf(curr) + 1) % presets.length];
-      selectRestDuration(next);
-    }
-
     function selectRestDuration(sec) {
       restRunning = false;
       clearInterval(restIntervalId);
@@ -984,7 +1118,6 @@
       restRemainingSec = sec;
       saveState();
       renderRestTimerUI();
-      showToast(`Recupero impostato su ${sec}s`);
     }
 
     function resetRestTimer() {
@@ -1291,6 +1424,7 @@
               s: Math.max(1, s),
               r: Math.max(1, r),
               l,
+              note: '',
               done
             });
           }
@@ -1466,6 +1600,13 @@
       if (state.activeTab === 'stats') renderStatsView();
     }
 
+    function toggleCardCornerAction(cardEl, event) {
+      if (event.target.closest('button')) return;
+      const wasOpen = cardEl.classList.contains('show-corner-action');
+      document.querySelectorAll('.ex-card.show-corner-action').forEach((el) => el.classList.remove('show-corner-action'));
+      if (!wasOpen) cardEl.classList.add('show-corner-action');
+    }
+
     function renderPlanView() {
       [-1, 0, 1].forEach((w) => {
         const btn = document.getElementById(`week-btn-${w}`);
@@ -1480,8 +1621,15 @@
         }
       });
 
+      // Punto 7: label dinamica copia settimana
       const copyBtn = document.getElementById('btn-copy-next');
-      copyBtn.style.display = state.activeWeek === 1 ? 'none' : 'flex';
+      const copyBtnLabel = document.getElementById('btn-copy-next-label');
+      if (state.activeWeek === 1) {
+        copyBtn.style.display = 'none';
+      } else {
+        copyBtn.style.display = 'flex';
+        copyBtnLabel.textContent = state.activeWeek === -1 ? 'Copia nella corrente' : 'Copia nella prossima';
+      }
 
       const todayIdx = getTodayMondayIndex();
       const pillsEl = document.getElementById('day-pills');
@@ -1518,6 +1666,9 @@
       const dayExercises = (state.plans[String(state.activeWeek)] || []).filter((e) => e.d === state.activeDay);
       document.getElementById('current-day-title').textContent = DAYS_FULL[state.activeDay];
 
+      // Mostra/nascondi tasto "Copia giorno" se ci sono esercizi
+      document.getElementById('btn-copy-day').style.display = dayExercises.length > 0 ? 'flex' : 'none';
+
       let tag = '';
       if (state.activeWeek === 0 && state.activeDay === todayIdx) tag = 'Oggi · ';
       else if (isPastDay(state.activeWeek, state.activeDay)) tag = 'Giorno passato · ';
@@ -1547,72 +1698,78 @@
             const unitLabel = info.isCardio ? `${ex.r} min` : `${ex.r} rip`;
             const loadLabel = formatLoad(ex.l, info.isCardio);
 
+            // Colonna 1: spunta grande + tasti + e - allineati verticalmente (Punto 2)
             const checkControl = futureDay
-              ? `<span class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 opacity-35" style="border-color: var(--border-strong); color: var(--text-faint);">·</span>`
-              : `<button onclick="toggleExerciseDone('${ex.id}')" aria-label="Segna completato" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition active:scale-90" style="background-color: ${ex.done ? 'var(--accent)' : 'transparent'}; border-color: ${ex.done ? 'var(--accent)' : 'var(--border-strong)'}; color: #fff;">
-                  ${ex.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+              ? `<span class="w-7 h-7 rounded-lg border flex items-center justify-center opacity-35" style="border-color: var(--border-strong); color: var(--text-faint);">·</span>`
+              : `<button onclick="toggleExerciseDone('${ex.id}')" aria-label="Segna completato" class="w-7 h-7 rounded-lg border-2 flex items-center justify-center transition active:scale-90" style="background-color: ${ex.done ? 'var(--accent)' : 'transparent'}; border-color: ${ex.done ? 'var(--accent)' : 'var(--border-strong)'}; color: #fff;">
+                  ${ex.done ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
                  </button>`;
 
-            const quickAdjust = `
-              <div class="inline-flex items-center gap-1 ml-1 align-middle">
-                <button onclick="adjustExerciseLoad('${ex.id}', -1)" aria-label="Diminuisci carico" class="w-5 h-5 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition active:scale-90" style="background-color: var(--bg-elevated); border-color: var(--border-color);">−</button>
-                <button onclick="adjustExerciseLoad('${ex.id}', 1)" aria-label="Aumenta carico" class="w-5 h-5 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition active:scale-90" style="background-color: var(--bg-elevated); border-color: var(--border-color);">+</button>
+            const col1Html = `
+              <div class="flex flex-col items-center gap-1.5 shrink-0">
+                ${checkControl}
+                <div class="flex items-center gap-1">
+                  <button onclick="adjustExerciseLoad('${ex.id}', 1)" aria-label="Aumenta carico" class="w-5 h-5 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition active:scale-90" style="background-color: var(--bg-elevated); border-color: var(--border-color);">+</button>
+                  <button onclick="adjustExerciseLoad('${ex.id}', -1)" aria-label="Diminuisci carico" class="w-5 h-5 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition active:scale-90" style="background-color: var(--bg-elevated); border-color: var(--border-color);">−</button>
+                </div>
               </div>
             `;
 
+            // Colonna 2: info allineate a sinistra + nota eventuale compatta
             const noteHtml = ex.note
-              ? `<p class="text-[11px] mt-1 italic truncate" style="color: var(--text-muted);">“${ex.note}”</p>`
+              ? `<p class="text-[11px] mt-0.5 italic truncate" style="color: var(--text-muted);">“${ex.note}”</p>`
               : '';
 
-            let actionRow = '';
-            if (pastDay && !ex.done) {
-              actionRow = `
-                <div class="mt-2.5 pt-2.5 border-t flex justify-end" style="border-color: var(--border-color);">
-                  <button onclick="moveExerciseToToday('${ex.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" style="background-color: var(--warm-soft); color: var(--warm-accent);">
-                    <span>Sposta a oggi</span>
-                    <span>→</span>
-                  </button>
+            const col2Html = `
+              <div onclick="openExerciseModal('${ex.id}')" class="flex-1 min-w-0 cursor-pointer">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${info.groupName}</span>
+                  <span class="text-[11px] font-medium" style="color: var(--text-muted);">${info.equipmentName}</span>
                 </div>
+                <p class="text-sm font-extrabold mt-0.5 leading-snug ${ex.done && !futureDay ? 'line-through' : ''}">${info.exerciseName}</p>
+                <p class="text-xs font-semibold mt-0.5" style="color: var(--text-muted);">
+                  ${ex.s} × ${unitLabel} · ${loadLabel}
+                </p>
+                ${noteHtml}
+              </div>
+            `;
+
+            // Colonna 3: cestino in alto, vuoto centrale, kcal in basso + bottone angolo in basso a destra
+            let cornerActionHtml = '';
+            if (pastDay && !ex.done) {
+              cornerActionHtml = `
+                <button onclick="moveExerciseToToday('${ex.id}')" class="corner-action-btn absolute bottom-0 right-0 px-2.5 py-1 rounded-lg text-[10px] font-extrabold shadow-sm whitespace-nowrap transition active:scale-95" style="background-color: var(--warm-accent); color: #FFFFFF;">
+                  Sposta →
+                </button>
               `;
             } else if (futureDay) {
-              actionRow = `
-                <div class="mt-2.5 pt-2.5 border-t flex justify-end" style="border-color: var(--border-color);">
-                  <button onclick="anticipateExerciseToToday('${ex.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" style="background-color: var(--accent-soft); color: var(--accent-text);">
-                    <span>←</span>
-                    <span>Anticipa ad oggi</span>
-                  </button>
-                </div>
+              cornerActionHtml = `
+                <button onclick="anticipateExerciseToToday('${ex.id}')" class="corner-action-btn absolute bottom-0 right-0 px-2.5 py-1 rounded-lg text-[10px] font-extrabold shadow-sm whitespace-nowrap transition active:scale-95" style="background-color: var(--accent); color: #FFFFFF;">
+                  ← Anticipa
+                </button>
               `;
             }
 
+            const col3Html = `
+              <div class="relative flex flex-col items-end justify-between self-stretch shrink-0 min-w-[66px]">
+                <button onclick="askDeleteExercise('${ex.id}')" aria-label="Elimina" class="p-1 rounded-lg transition hover:opacity-80" style="color: var(--text-faint);">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+
+                <span class="text-[11px] font-extrabold tabular-nums" style="color: var(--warm-accent);">~${info.kcal} kcal</span>
+                ${cornerActionHtml}
+              </div>
+            `;
+
             return `
-              <div class="app-card rounded-2xl p-3.5 transition ${ex.done && !futureDay ? 'opacity-75' : ''}">
-                <div class="flex items-start gap-3">
-                  ${checkControl}
-
-                  <div class="flex-1 min-w-0">
-                    <div onclick="openExerciseModal('${ex.id}')" class="cursor-pointer">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${info.groupName}</span>
-                        <span class="text-[11px] font-medium" style="color: var(--text-muted);">${info.equipmentName}</span>
-                      </div>
-                      <p class="text-sm font-extrabold mt-1 ${ex.done && !futureDay ? 'line-through' : ''}">${info.exerciseName}</p>
-                    </div>
-                    <div class="text-xs font-semibold mt-0.5 flex items-center flex-wrap gap-y-1" style="color: var(--text-muted);">
-                      <span>${ex.s} × ${unitLabel} · ${loadLabel}</span>
-                      ${quickAdjust}
-                      <span class="ml-0.5" style="color: var(--warm-accent);">· ~${info.kcal} kcal</span>
-                    </div>
-                    ${noteHtml}
-                  </div>
-
-                  <button onclick="askDeleteExercise('${ex.id}')" aria-label="Elimina" class="p-1.5 rounded-lg transition hover:opacity-80" style="color: var(--text-faint);">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
+              <div onclick="toggleCardCornerAction(this, event)" class="ex-card app-card rounded-2xl px-3 py-2.5 transition ${ex.done && !futureDay ? 'opacity-75' : ''}">
+                <div class="flex items-stretch gap-2.5">
+                  ${col1Html}
+                  ${col2Html}
+                  ${col3Html}
                 </div>
-                ${actionRow}
               </div>
             `;
           })
@@ -1684,6 +1841,64 @@
       }));
       saveState();
       showToast(state.activeWeek === -1 ? 'Copiata nella settimana corrente' : 'Copiata nella prossima settimana');
+    }
+
+    // ==================== COPIA GIORNO SINGOLO (PUNTO 8) ====================
+    function openCopyDayModal() {
+      const daySel = document.getElementById('copy-day-target-day');
+      daySel.innerHTML = DAYS_FULL.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+      const defaultNextDay = (state.activeDay + 1) % 7;
+      daySel.value = defaultNextDay;
+
+      document.getElementById('copy-day-target-week').value = String(state.activeWeek);
+      document.getElementById('copy-day-desc').textContent =
+        `Copia gli esercizi di ${DAYS_FULL[state.activeDay]} in un'altra giornata (spunte azzerate).`;
+
+      const modal = document.getElementById('copy-day-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCopyDayModal() {
+      const modal = document.getElementById('copy-day-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmCopyDay() {
+      const targetWeek = document.getElementById('copy-day-target-week').value;
+      const targetDay = parseInt(document.getElementById('copy-day-target-day').value, 10);
+      const mode = document.getElementById('copy-day-mode').value;
+
+      if (targetWeek === String(state.activeWeek) && targetDay === state.activeDay) {
+        showToast('Seleziona un giorno diverso da quello di origine');
+        return;
+      }
+
+      const sourceExercises = (state.plans[String(state.activeWeek)] || []).filter((e) => e.d === state.activeDay);
+      if (sourceExercises.length === 0) {
+        closeCopyDayModal();
+        return;
+      }
+
+      const cloned = sourceExercises.map((ex, idx) => ({
+        ...ex,
+        id: 'ex_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+        d: targetDay,
+        done: false
+      }));
+
+      let destList = state.plans[targetWeek] || [];
+      if (mode === 'replace') {
+        destList = destList.filter((e) => e.d !== targetDay);
+      }
+      state.plans[targetWeek] = [...destList, ...cloned];
+
+      updateHistoryCaloriesForWeekDay(parseInt(targetWeek, 10), targetDay);
+      saveState();
+      closeCopyDayModal();
+      renderPlanView();
+      showToast(`Copiato su ${DAYS_FULL[targetDay]}!`);
     }
 
     // ==================== MODALE ESERCIZIO ====================
@@ -1938,8 +2153,7 @@
       }).join('\n');
     }
 
-    function openAiPromptModal() {
-      closeSettings();
+    function buildAiPromptText() {
       const sexLabel = state.profile?.sex === 'F' ? 'donna' : 'uomo';
       const ageMap = { young: '18-29 anni', adult: '30-49 anni', senior: '50+ anni' };
       const ageLabel = ageMap[state.profile?.age] || '30-49 anni';
@@ -1950,7 +2164,7 @@
         .slice(-8)
         .map((h) => `${formatDateLabel(h.date)}: ${formatWeight(h.weight)}`);
 
-      const promptText = [
+      return [
         `Sono ${sexLabel === 'uomo' ? 'un uomo' : 'una donna'} di ${ageLabel}, il mio obiettivo / programma attuale è: ${goalLabel}.`,
         ``,
         `Storico pesi recenti:`,
@@ -1964,8 +2178,11 @@
         ``,
         `Sto procedendo bene? Dovrei modificare esercizi, carichi o frequenza in palestra?`
       ].join('\n');
+    }
 
-      document.getElementById('ai-prompt-output').value = promptText;
+    function openAiPromptModal() {
+      closeSettings();
+      document.getElementById('ai-prompt-output').value = buildAiPromptText();
       const modal = document.getElementById('ai-prompt-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1981,6 +2198,12 @@
       const txt = document.getElementById('ai-prompt-output').value;
       navigator.clipboard.writeText(txt).then(() => {
         showToast('Prompt copiato negli appunti!');
+      });
+    }
+
+    function copyAiPromptDirect() {
+      navigator.clipboard.writeText(buildAiPromptText()).then(() => {
+        showToast('Prompt AI copiato negli appunti!');
       });
     }
 
@@ -2127,12 +2350,13 @@
       document.getElementById('stat-kcal-summary').textContent =
         `${avgKcal} kcal/media · ${activeDays.length} gg attivi`;
 
+      // Punto 5: rimossa la parola "odierno"
       const todayEntry = state.history.find((h) => h.date === todayISO);
       const weightBtn = document.getElementById('btn-log-today-weight');
       if (todayEntry && todayEntry.weight !== null && todayEntry.weight !== undefined) {
-        weightBtn.textContent = `Modifica peso odierno (${formatWeight(todayEntry.weight)})`;
+        weightBtn.textContent = `Modifica peso (${formatWeight(todayEntry.weight)})`;
       } else {
-        weightBtn.textContent = 'Registra peso oggi';
+        weightBtn.textContent = 'Registra peso';
       }
 
       const validWeights = [...state.history].reverse().find((h) => h.weight !== null && h.weight !== undefined);
@@ -2198,12 +2422,19 @@
       });
     }
 
-    // ==================== CONDIVISIONE & QR ====================
-    function renderShareView() {
-      const names = { '-1': 'Settimana Scorsa', '0': 'Settimana Corrente', '1': 'Prossima Settimana' };
-      document.getElementById('share-week-label').textContent = `Condividi ${names[String(state.activeWeek)]}`;
+    // ==================== CONDIVISIONE & QR (PUNTO 4) ====================
+    function getSelectedShareWeek() {
+      const sel = document.getElementById('share-week-select');
+      return sel ? sel.value : String(state.activeWeek);
+    }
 
-      const code = encodePlan(state.plans[String(state.activeWeek)] || []);
+    function onShareWeekChange() {
+      renderQrForSelectedWeek();
+    }
+
+    function renderQrForSelectedWeek() {
+      const weekKey = getSelectedShareWeek();
+      const code = encodePlan(state.plans[weekKey] || []);
       const shareUrl = `${window.location.origin}${window.location.pathname}#plan=${code}`;
 
       const qrContainer = document.getElementById('qrcode');
@@ -2218,8 +2449,15 @@
       });
     }
 
+    function renderShareView() {
+      const sel = document.getElementById('share-week-select');
+      if (sel) sel.value = String(state.activeWeek);
+      renderQrForSelectedWeek();
+    }
+
     function copyShareText(mode) {
-      const code = encodePlan(state.plans[String(state.activeWeek)] || []);
+      const weekKey = getSelectedShareWeek();
+      const code = encodePlan(state.plans[weekKey] || []);
       const text =
         mode === 'link'
           ? `${window.location.origin}${window.location.pathname}#plan=${code}`
@@ -2325,10 +2563,21 @@
       renderAll();
     }
 
+    // Punto 3: attivando auto-copia copia subito la settimana corrente nella prossima se vuota
     function toggleAutoCopyNext(checked) {
       state.settings.autoCopyNextWeek = !!checked;
+      let copiedNow = false;
+      if (checked && (!state.plans['1'] || state.plans['1'].length === 0) && (state.plans['0'] || []).length > 0) {
+        state.plans['1'] = state.plans['0'].map((ex, idx) => ({
+          ...ex,
+          id: 'ex_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          done: false
+        }));
+        copiedNow = true;
+      }
       saveState();
-      showToast(checked ? 'Auto-copia attivata' : 'Auto-copia disattivata');
+      if (state.activeTab === 'plan') renderPlanView();
+      showToast(copiedNow ? 'Auto-copia attivata e prossima settimana popolata!' : (checked ? 'Auto-copia attivata' : 'Auto-copia disattivata'));
     }
 
     function exportBackupJSON() {
