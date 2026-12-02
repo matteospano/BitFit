@@ -1,0 +1,144 @@
+:root {
+  --bg-app: #F4F2ED;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EAE6DD;
+  --bg-elevated: #FAF9F6;
+  --border-color: #DFDBD0;
+  --border-strong: #CEC8B8;
+  --text-main: #1F2421;
+  --text-muted: #656C66;
+  --text-faint: #929892;
+  --accent: #265947;
+  --accent-hover: #1D4638;
+  --accent-soft: #E3EDE8;
+  --accent-text: #1F4B3B;
+  --warm-accent: #C86D44;
+  --warm-soft: #F8EAE3;
+  --danger: #C83E3B;
+  --danger-soft: #FBEAEA;
+  --shadow-card: 0 2px 10px rgba(31, 36, 33, 0.045);
+}
+
+html.dark {
+  --bg-app: #151716;
+  --bg-surface: #1F2220;
+  --bg-subtle: #2A2E2B;
+  --bg-elevated: #252826;
+  --border-color: #323734;
+  --border-strong: #444B47;
+  --text-main: #F1EFEA;
+  --text-muted: #9FA59F;
+  --text-faint: #6D736E;
+  --accent: #4E9A7E;
+  --accent-hover: #5FB092;
+  --accent-soft: rgba(78, 154, 126, 0.16);
+  --accent-text: #7BC4A9;
+  --warm-accent: #E0875E;
+  --warm-soft: rgba(224, 135, 94, 0.16);
+  --danger: #E26360;
+  --danger-soft: rgba(226, 99, 96, 0.16);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+html.font-sm { font-size: 14.5px; }
+html.font-md { font-size: 16px; }
+html.font-lg { font-size: 17.5px; }
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.app-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-card);
+}
+
+.app-subtle {
+  background-color: var(--bg-subtle);
+}
+
+.app-input {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+}
+
+.app-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#qrcode img, #qrcode canvas {
+  margin: 0 auto;
+  border-radius: 14px;
+}
+
+/* Pillola - | + unita senza spazio intermedio */
+.pill-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-elevated);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.pill-stepper-btn {
+  width: 24px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  transition: background-color 0.12s ease, transform 0.08s ease;
+}
+
+.pill-stepper-btn:active {
+  transform: scale(0.92);
+  background-color: var(--bg-subtle);
+}
+
+.pill-stepper-btn-minus {
+  border-radius: 9999px 0 0 9999px;
+  border-right: 1px solid var(--border-color);
+}
+
+.pill-stepper-btn-plus {
+  border-radius: 0 9999px 9999px 0;
+}
+
+/* Pulsante Sposta / Anticipa nell'angolo in basso a destra */
+.corner-action-btn {
+  display: none;
+}
+
+/* Desktop: compare on hover sopra l'angolo in basso a destra */
+@media (hover: hover) {
+  .ex-card:hover .corner-kcal-label {
+    opacity: 0;
+  }
+  .ex-card:hover .corner-action-btn {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Mobile / click sulle calorie: quando armato, mostra il bottone al posto delle calorie */
+.ex-card.is-armed .corner-kcal-label {
+  display: none;
+}
+.ex-card.is-armed .corner-action-btn {
+  display: inline-flex;
+  align-items: center;
+}
