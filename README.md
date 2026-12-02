@@ -147,6 +147,7 @@ Le calorie sono stime orientative basate sui dati dell’esercizio (categoria, s
 
 ## Possibili miglioramenti — v1.1
 
+- Spiegazione guidata per installare localnlemte il PWA al primo avvio.
 - Tabella opzionale per calibrare le calorie al minuto dei macchinari cardio in base a livello o velocità. Se non configurata, resta disponibile la stima automatica.
 - Cronologia rapida dei carichi e progressione suggerita.
 - Completamento separato delle singole serie.
