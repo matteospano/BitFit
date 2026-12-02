@@ -98,9 +98,6 @@
       border-color: var(--accent);
     }
 
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
     #qrcode img, #qrcode canvas {
       margin: 0 auto;
       border-radius: 14px;
@@ -354,7 +351,7 @@
         <h3 class="text-base font-extrabold">Sei sicuro?</h3>
         <p id="delete-modal-desc" class="text-xs leading-relaxed" style="color: var(--text-muted);">Vuoi rimuovere questo esercizio dalla scheda?</p>
         <div id="delete-completed-warning" class="hidden p-2.5 rounded-xl text-xs font-semibold mt-2" style="background-color: var(--danger-soft); color: var(--danger);">
-          Attenzione: questo esercizio risulta già completato e influisce sulle calorie di oggi.
+          Attenzione: questo esercizio risulta già completato e influisce sulle calorie registrate.
         </div>
       </div>
       <div class="flex gap-2.5">
@@ -368,7 +365,10 @@
   <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold">Impostazioni</h3>
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-extrabold">Impostazioni</h3>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v0.3</span>
+        </div>
         <button onclick="closeSettings()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
       </div>
 
@@ -497,14 +497,9 @@
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg opacity-0 pointer-events-none transition-opacity duration-200" style="background-color: #1F2421;"></div>
 
   <script>
-    // ==================== REGISTRAZIONE SERVICE WORKER PWA ====================
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
+    const APP_VERSION = '0.3';
+    const STORAGE_KEY = 'bitfit_app_v3';
 
-    // ==================== TASSONOMIA ESERCIZI (32 BIT PACKING) ====================
     const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
     const DAYS_FULL = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 
@@ -563,7 +558,6 @@
       'Kettlebell'
     ];
 
-    // 10 PROGRAMMI GUIDATI
     const TEMPLATES = [
       {
         id: 'beginner',
@@ -715,9 +709,6 @@
       }
     ];
 
-    // ==================== STATO APPLICATIVO ====================
-    const STORAGE_KEY = 'bitfit_app_v3';
-
     function getTodayMondayIndex() {
       const jsDay = new Date().getDay(); // 0=Dom ... 6=Sab
       return jsDay === 0 ? 6 : jsDay - 1;
@@ -730,23 +721,30 @@
       return d.toISOString().slice(0, 10);
     }
 
+    // Calcola la data ISO corrispondente a (weekKey, dayIdx) rispetto alla settimana corrente
+    function getDateISOForWeekDay(weekKey, dayIdx) {
+      const todayIdx = getTodayMondayIndex();
+      const diffDays = weekKey * 7 + (dayIdx - todayIdx);
+      return getDateISO(diffDays);
+    }
+
     let state = {
       initialized: false,
       activeTab: 'plan',
-      activeWeek: 0, // -1 scorsa, 0 corrente, 1 prossima
+      activeWeek: 0,
       activeDay: getTodayMondayIndex(),
       chartRange: 14,
       settings: {
         theme: 'light',
         fontSize: 'md',
-        unitSystem: 'metric' // 'metric' | 'imperial'
+        unitSystem: 'metric'
       },
       plans: {
         '-1': [],
         '0': [],
         '1': []
       },
-      history: [] // [{ date: 'YYYY-MM-DD', kcal: 320, weight: 75.4 }]
+      history: []
     };
 
     let selectedTemplateId = 'beginner';
@@ -756,7 +754,12 @@
     let caloriesChartInstance = null;
     let weightChartInstance = null;
 
-    // ==================== STORAGE & MIGRAZIONE ====================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -774,7 +777,6 @@
       state.activeDay = getTodayMondayIndex();
       state.activeWeek = 0;
 
-      // Controlla se c'è un piano nell'hash URL (#plan=...)
       const hash = window.location.hash;
       if (hash && hash.startsWith('#plan=')) {
         const code = hash.replace('#plan=', '').trim();
@@ -789,14 +791,32 @@
       }
     }
 
+    // Aggiorna/ricalcola lo storico calorie per un giorno specifico della settimana attiva o corrente
+    function updateHistoryCaloriesForWeekDay(weekKey, dayIdx) {
+      // Calcola calorie solo per giorni fino ad oggi (non futuri)
+      const todayIdx = getTodayMondayIndex();
+      if (weekKey > 0 || (weekKey === 0 && dayIdx > todayIdx)) return;
+
+      const targetISO = getDateISOForWeekDay(weekKey, dayIdx);
+      const dayKcal = getDayCalories(weekKey, dayIdx);
+
+      let entry = state.history.find((h) => h.date === targetISO);
+      if (!entry) {
+        entry = { date: targetISO, kcal: dayKcal, weight: null };
+        state.history.push(entry);
+      } else {
+        entry.kcal = dayKcal;
+      }
+      state.history.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
     function saveState() {
-      syncTodayCaloriesToHistory();
+      updateHistoryCaloriesForWeekDay(0, getTodayMondayIndex());
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
     }
 
-    // ==================== CALCOLO CALORIE & CONVERSIONI ====================
     function estimateExerciseKcal(ex) {
       const group = TAXONOMY[ex.g] || TAXONOMY[0];
       if (group.isCardio) {
@@ -813,19 +833,6 @@
       return list
         .filter((ex) => ex.d === dayIdx && ex.done)
         .reduce((acc, ex) => acc + estimateExerciseKcal(ex), 0);
-    }
-
-    function syncTodayCaloriesToHistory() {
-      const todayISO = getDateISO(0);
-      const todayKcal = getDayCalories(0, getTodayMondayIndex());
-      let entry = state.history.find((h) => h.date === todayISO);
-      if (!entry) {
-        entry = { date: todayISO, kcal: todayKcal, weight: null };
-        state.history.push(entry);
-      } else {
-        entry.kcal = todayKcal;
-      }
-      state.history.sort((a, b) => a.date.localeCompare(b.date));
     }
 
     function formatWeight(kgVal) {
@@ -850,11 +857,9 @@
       return `${val} kg`;
     }
 
-    // ==================== BIT-PACKING 32 BIT + BASE64 URL-SAFE ====================
     function encodePlan(exercises) {
       const count = Math.min(exercises.length, 255);
       const buffer = new Uint8Array(1 + count * 4);
-      // Byte 0: version (4 bit = 1) + count high/flag, semplificato in schema v1
       buffer[0] = (1 << 4) | (count & 0x0f);
 
       for (let i = 0; i < count; i++) {
@@ -952,7 +957,7 @@
       }
     }
 
-    // ==================== ONBOARDING GUIDATO ====================
+    // ==================== ONBOARDING ====================
     function renderTemplateCards() {
       const container = document.getElementById('template-cards');
       container.innerHTML = TEMPLATES.map((t) => {
@@ -1011,7 +1016,6 @@
 
       const tpl = TEMPLATES.find((t) => t.id === selectedTemplateId) || TEMPLATES[0];
 
-      // Fattore calibrazione carichi in base a sesso/età
       let factor = 1.0;
       if (sex === 'F') factor *= 0.72;
       if (age === 'senior') factor *= 0.85;
@@ -1040,7 +1044,6 @@
       state.plans['1'] = buildPlan();
 
       if (!isRegeneratingMode) {
-        // Primo avvio: registra il primo peso odierno e inizializza settimana scorsa vuota
         state.plans['-1'] = [];
         state.history = [
           {
@@ -1050,7 +1053,6 @@
           }
         ];
       } else {
-        // Rigenerazione: preserva settimana scorsa e storico, aggiorna peso odierno se inserito
         const todayISO = getDateISO(0);
         let entry = state.history.find((h) => h.date === todayISO);
         if (!entry) {
@@ -1069,11 +1071,18 @@
       showToast('Scheda generata con successo!');
     }
 
-    // ==================== RENDER SCHEDA ====================
+    // ==================== STATO GIORNO (PASSATO / OGGI / FUTURO) ====================
     function isPastDay(weekKey, dayIdx) {
       const todayIdx = getTodayMondayIndex();
       if (weekKey === -1) return true;
       if (weekKey === 0 && dayIdx < todayIdx) return true;
+      return false;
+    }
+
+    function isFutureDay(weekKey, dayIdx) {
+      const todayIdx = getTodayMondayIndex();
+      if (weekKey === 1) return true;
+      if (weekKey === 0 && dayIdx > todayIdx) return true;
       return false;
     }
 
@@ -1094,7 +1103,6 @@
     }
 
     function renderPlanView() {
-      // Tab settimane
       [-1, 0, 1].forEach((w) => {
         const btn = document.getElementById(`week-btn-${w}`);
         if (w === state.activeWeek) {
@@ -1111,7 +1119,6 @@
       const copyBtn = document.getElementById('btn-copy-next');
       copyBtn.style.display = state.activeWeek === 1 ? 'none' : 'flex';
 
-      // Pillole giorni Lun-Dom
       const todayIdx = getTodayMondayIndex();
       const pillsEl = document.getElementById('day-pills');
       pillsEl.innerHTML = DAYS_SHORT.map((label, idx) => {
@@ -1144,20 +1151,19 @@
         `;
       }).join('');
 
-      // Titolo giorno
       const dayExercises = (state.plans[String(state.activeWeek)] || []).filter((e) => e.d === state.activeDay);
       document.getElementById('current-day-title').textContent = DAYS_FULL[state.activeDay];
 
       let tag = '';
       if (state.activeWeek === 0 && state.activeDay === todayIdx) tag = 'Oggi · ';
       else if (isPastDay(state.activeWeek, state.activeDay)) tag = 'Giorno passato · ';
+      else if (isFutureDay(state.activeWeek, state.activeDay)) tag = 'Giorno futuro · ';
 
       document.getElementById('current-day-subtitle').textContent =
         dayExercises.length === 0
           ? `${tag}Nessun esercizio`
           : `${tag}${dayExercises.length} ${dayExercises.length === 1 ? 'esercizio' : 'esercizi'}`;
 
-      // Lista esercizi o Giorno di riposo
       const listEl = document.getElementById('exercise-list');
       if (dayExercises.length === 0) {
         listEl.innerHTML = `
@@ -1168,7 +1174,9 @@
           </div>
         `;
       } else {
-        const pastIncompleteAllowed = isPastDay(state.activeWeek, state.activeDay);
+        const pastDay = isPastDay(state.activeWeek, state.activeDay);
+        const futureDay = isFutureDay(state.activeWeek, state.activeDay);
+
         listEl.innerHTML = dayExercises
           .map((ex) => {
             const grp = TAXONOMY[ex.g] || TAXONOMY[0];
@@ -1178,67 +1186,103 @@
             const loadLabel = formatLoad(ex.l, grp.isCardio);
             const kcal = estimateExerciseKcal(ex);
 
-            return `
-              <div class="app-card rounded-2xl p-3.5 transition ${ex.done ? 'opacity-75' : ''}">
-                <div class="flex items-start gap-3">
-                  <!-- Spunta -->
-                  <button onclick="toggleExerciseDone('${ex.id}')" aria-label="Segna completato" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition active:scale-90" style="background-color: ${ex.done ? 'var(--accent)' : 'transparent'}; border-color: ${ex.done ? 'var(--accent)' : 'var(--border-strong)'}; color: #fff;">
-                    ${ex.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
-                  </button>
+            const checkControl = futureDay
+              ? `<span class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 opacity-35" style="border-color: var(--border-strong); color: var(--text-faint);">·</span>`
+              : `<button onclick="toggleExerciseDone('${ex.id}')" aria-label="Segna completato" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition active:scale-90" style="background-color: ${ex.done ? 'var(--accent)' : 'transparent'}; border-color: ${ex.done ? 'var(--accent)' : 'var(--border-strong)'}; color: #fff;">
+                  ${ex.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                 </button>`;
 
-                  <!-- Dettagli -->
+            let actionRow = '';
+            if (pastDay && !ex.done) {
+              actionRow = `
+                <div class="mt-2.5 pt-2.5 border-t flex justify-end" style="border-color: var(--border-color);">
+                  <button onclick="moveExerciseToToday('${ex.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" style="background-color: var(--warm-soft); color: var(--warm-accent);">
+                    <span>Sposta a oggi</span>
+                    <span>→</span>
+                  </button>
+                </div>
+              `;
+            } else if (futureDay) {
+              actionRow = `
+                <div class="mt-2.5 pt-2.5 border-t flex justify-end" style="border-color: var(--border-color);">
+                  <button onclick="anticipateExerciseToToday('${ex.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" style="background-color: var(--accent-soft); color: var(--accent-text);">
+                    <span>←</span>
+                    <span>Anticipa ad oggi</span>
+                  </button>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="app-card rounded-2xl p-3.5 transition ${ex.done && !futureDay ? 'opacity-75' : ''}">
+                <div class="flex items-start gap-3">
+                  ${checkControl}
+
                   <div class="flex-1 min-w-0" onclick="openExerciseModal('${ex.id}')">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${grp.name}</span>
                       <span class="text-[11px] font-medium" style="color: var(--text-muted);">${eqName}</span>
                     </div>
-                    <p class="text-sm font-extrabold mt-1 ${ex.done ? 'line-through' : ''}">${exName}</p>
+                    <p class="text-sm font-extrabold mt-1 ${ex.done && !futureDay ? 'line-through' : ''}">${exName}</p>
                     <p class="text-xs font-semibold mt-0.5" style="color: var(--text-muted);">
                       ${ex.s} × ${unitLabel} · ${loadLabel} · <span style="color: var(--warm-accent);">~${kcal} kcal</span>
                     </p>
                   </div>
 
-                  <!-- Azione Elimina -->
                   <button onclick="askDeleteExercise('${ex.id}')" aria-label="Elimina" class="p-1.5 rounded-lg transition hover:opacity-80" style="color: var(--text-faint);">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                   </button>
                 </div>
-
-                ${
-                  pastIncompleteAllowed && !ex.done
-                    ? `<div class="mt-2.5 pt-2.5 border-t flex justify-end" style="border-color: var(--border-color);">
-                        <button onclick="moveExerciseToToday('${ex.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" style="background-color: var(--warm-soft); color: var(--warm-accent);">
-                          <span>Sposta a oggi</span>
-                          <span>→</span>
-                        </button>
-                      </div>`
-                    : ''
-                }
+                ${actionRow}
               </div>
             `;
           })
           .join('');
       }
 
-      // Aggiorna badge calorie header
       const todayKcal = getDayCalories(0, todayIdx);
       document.getElementById('header-kcal-badge').textContent = `${todayKcal} kcal oggi`;
     }
 
     function toggleExerciseDone(id) {
-      const list = state.plans[String(state.activeWeek)] || [];
+      if (isFutureDay(state.activeWeek, state.activeDay)) return;
+
+      const weekKey = state.activeWeek;
+      const list = state.plans[String(weekKey)] || [];
       const ex = list.find((item) => item.id === id);
       if (!ex) return;
+
       ex.done = !ex.done;
+      updateHistoryCaloriesForWeekDay(weekKey, ex.d);
       saveState();
       renderPlanView();
       if (state.activeTab === 'stats') renderStatsView();
     }
 
     function moveExerciseToToday(id) {
-      const sourceList = state.plans[String(state.activeWeek)] || [];
+      const sourceWeek = state.activeWeek;
+      const sourceList = state.plans[String(sourceWeek)] || [];
+      const idx = sourceList.findIndex((item) => item.id === id);
+      if (idx === -1) return;
+
+      const [ex] = sourceList.splice(idx, 1);
+      const oldDay = ex.d;
+      ex.d = getTodayMondayIndex();
+      ex.done = false;
+      state.plans['0'].push(ex);
+
+      updateHistoryCaloriesForWeekDay(sourceWeek, oldDay);
+      updateHistoryCaloriesForWeekDay(0, getTodayMondayIndex());
+      saveState();
+      renderPlanView();
+      showToast('Esercizio spostato a oggi');
+    }
+
+    function anticipateExerciseToToday(id) {
+      const sourceWeek = state.activeWeek;
+      const sourceList = state.plans[String(sourceWeek)] || [];
       const idx = sourceList.findIndex((item) => item.id === id);
       if (idx === -1) return;
 
@@ -1249,7 +1293,7 @@
 
       saveState();
       renderPlanView();
-      showToast('Esercizio spostato a oggi');
+      showToast('Esercizio anticipato ad oggi');
     }
 
     function copyToNextWeek() {
@@ -1353,10 +1397,14 @@
           : Math.round(rawLoad);
       const l = Math.min(255, metricLoad);
 
-      const list = state.plans[String(state.activeWeek)];
+      const weekKey = state.activeWeek;
+      const list = state.plans[String(weekKey)];
+      let affectedDay = state.activeDay;
+
       if (editingExerciseId) {
         const idx = list.findIndex((item) => item.id === editingExerciseId);
         if (idx !== -1) {
+          affectedDay = list[idx].d;
           list[idx] = { ...list[idx], g, e, eq, s, r, l };
         }
       } else {
@@ -1373,9 +1421,11 @@
         });
       }
 
+      updateHistoryCaloriesForWeekDay(weekKey, affectedDay);
       saveState();
       closeExerciseModal();
       renderPlanView();
+      if (state.activeTab === 'stats') renderStatsView();
     }
 
     // ==================== CONFERMA ELIMINAZIONE ====================
@@ -1388,7 +1438,7 @@
       const name = TAXONOMY[ex.g]?.exercises[ex.e] || 'questo esercizio';
       document.getElementById('delete-modal-desc').textContent = `Vuoi eliminare "${name}" dalla scheda?`;
       const warn = document.getElementById('delete-completed-warning');
-      if (ex.done) warn.classList.remove('hidden');
+      if (ex.done && !isFutureDay(state.activeWeek, ex.d)) warn.classList.remove('hidden');
       else warn.classList.add('hidden');
 
       const modal = document.getElementById('delete-modal');
@@ -1405,11 +1455,17 @@
 
     function confirmDeleteExercise() {
       if (!deletingExerciseId) return;
-      const key = String(state.activeWeek);
+      const weekKey = state.activeWeek;
+      const key = String(weekKey);
+      const target = (state.plans[key] || []).find((item) => item.id === deletingExerciseId);
+      const affectedDay = target ? target.d : state.activeDay;
+
       state.plans[key] = (state.plans[key] || []).filter((item) => item.id !== deletingExerciseId);
+      updateHistoryCaloriesForWeekDay(weekKey, affectedDay);
       saveState();
       closeDeleteModal();
       renderPlanView();
+      if (state.activeTab === 'stats') renderStatsView();
       showToast('Esercizio eliminato');
     }
 
@@ -1462,7 +1518,7 @@
     }
 
     function renderStatsView() {
-      syncTodayCaloriesToHistory();
+      updateHistoryCaloriesForWeekDay(0, getTodayMondayIndex());
 
       [7, 14, 30].forEach((r) => {
         const btn = document.getElementById(`range-btn-${r}`);
@@ -1475,7 +1531,6 @@
         }
       });
 
-      // Costruisci finestra ultimi N giorni
       const labels = [];
       const kcalValues = [];
       const barColors = [];
@@ -1510,7 +1565,6 @@
         }
       }
 
-      // Sommario calorie
       const activeDays = kcalValues.filter((v) => v > 0);
       const avgKcal = activeDays.length
         ? Math.round(activeDays.reduce((a, b) => a + b, 0) / activeDays.length)
@@ -1518,7 +1572,6 @@
       document.getElementById('stat-kcal-summary').textContent =
         `${avgKcal} kcal/media · ${activeDays.length} gg attivi`;
 
-      // Pulsante peso odierno dinamico
       const todayEntry = state.history.find((h) => h.date === todayISO);
       const weightBtn = document.getElementById('btn-log-today-weight');
       if (todayEntry && todayEntry.weight !== null && todayEntry.weight !== undefined) {
@@ -1527,7 +1580,6 @@
         weightBtn.textContent = 'Registra peso oggi';
       }
 
-      // Sommario ultimo peso
       const validWeights = [...state.history].reverse().find((h) => h.weight !== null && h.weight !== undefined);
       document.getElementById('stat-weight-summary').textContent = validWeights
         ? formatWeight(validWeights.weight)
@@ -1536,7 +1588,6 @@
       const gridColor = state.settings.theme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
       const tickColor = state.settings.theme === 'dark' ? '#9FA59F' : '#656C66';
 
-      // Grafico Calorie
       if (caloriesChartInstance) caloriesChartInstance.destroy();
       caloriesChartInstance = new Chart(document.getElementById('caloriesChart'), {
         type: 'bar',
@@ -1562,7 +1613,6 @@
         }
       });
 
-      // Grafico Peso
       if (weightChartInstance) weightChartInstance.destroy();
       weightChartInstance = new Chart(document.getElementById('weightChart'), {
         type: 'line',
@@ -1715,11 +1765,12 @@
     }
 
     function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const payload = { ...state, version: APP_VERSION };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `bitfit-backup-${getDateISO(0)}.json`;
+      a.download = `bitfit-v${APP_VERSION}-backup-${getDateISO(0)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Backup esportato');
@@ -1787,7 +1838,6 @@
       window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
     }
 
-    // Avvio
     loadState();
     applyVisualPreferences();
     renderAll();
