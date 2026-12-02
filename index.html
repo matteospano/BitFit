@@ -1,2365 +1,1799 @@
 <!DOCTYPE html>
-<html lang="it" class="dark">
+<html lang="it">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BitFit — Scheda Palestra & Statistiche</title>
-
-  <!-- PWA & Mobile Web App Meta -->
-  <meta name="theme-color" content="#020617" id="meta-theme-color" />
+  <meta name="theme-color" content="#265947" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="BitFit" />
-  <link id="pwa-manifest-link" rel="manifest" href="" />
-  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>BitFit — Scheda Palestra</title>
 
-  <!-- Tailwind CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- QRCode.js CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
   <style>
+    :root {
+      --bg-app: #F4F2ED;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EAE6DD;
+      --bg-elevated: #FAF9F6;
+      --border-color: #DFDBD0;
+      --border-strong: #CEC8B8;
+      --text-main: #1F2421;
+      --text-muted: #656C66;
+      --text-faint: #929892;
+      --accent: #265947;
+      --accent-hover: #1D4638;
+      --accent-soft: #E3EDE8;
+      --accent-text: #1F4B3B;
+      --warm-accent: #C86D44;
+      --warm-soft: #F8EAE3;
+      --danger: #C83E3B;
+      --danger-soft: #FBEAEA;
+      --shadow-card: 0 2px 10px rgba(31, 36, 33, 0.045);
+    }
+
+    html.dark {
+      --bg-app: #151716;
+      --bg-surface: #1F2220;
+      --bg-subtle: #2A2E2B;
+      --bg-elevated: #252826;
+      --border-color: #323734;
+      --border-strong: #444B47;
+      --text-main: #F1EFEA;
+      --text-muted: #9FA59F;
+      --text-faint: #6D736E;
+      --accent: #4E9A7E;
+      --accent-hover: #5FB092;
+      --accent-soft: rgba(78, 154, 126, 0.16);
+      --accent-text: #7BC4A9;
+      --warm-accent: #E0875E;
+      --warm-soft: rgba(224, 135, 94, 0.16);
+      --danger: #E26360;
+      --danger-soft: rgba(226, 99, 96, 0.16);
+      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
+    }
+
+    html.font-sm { font-size: 14.5px; }
+    html.font-md { font-size: 16px; }
+    html.font-lg { font-size: 17.5px; }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-card);
+    }
+
+    .app-subtle {
+      background-color: var(--bg-subtle);
+    }
+
+    .app-input {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    .app-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    #qrcode-container img, #qrcode-container canvas {
+
+    #qrcode img, #qrcode canvas {
       margin: 0 auto;
-      border-radius: 16px;
-      padding: 14px;
-      background: #ffffff;
+      border-radius: 14px;
     }
   </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950 pb-24 transition-colors duration-200">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 w-max max-w-[90vw]">
-    <div id="toast-inner" class="bg-emerald-500 text-slate-950 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
-      <span id="toast-icon">✓</span>
-      <span id="toast-msg">Operazione completata</span>
-    </div>
-  </div>
-
-  <!-- Header Pulito con Toggle Tema + Ingranaggio Impostazioni -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-    <div class="max-w-[480px] mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-md shadow-emerald-500/20 shrink-0">
-          B
+  <!-- TOP BAR -->
+  <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent); border-color: var(--border-color);">
+    <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-extrabold text-sm shadow-sm" style="background-color: var(--accent);">
+          BF
         </div>
-        <div class="min-w-0">
-          <h1 class="font-extrabold text-base tracking-tight text-slate-900 dark:text-white leading-tight">BitFit</h1>
-          <p id="header-today-label" class="text-[11px] text-slate-500 dark:text-slate-400 capitalize truncate">Oggi</p>
-        </div>
+        <span class="font-extrabold tracking-tight text-base">BitFit</span>
       </div>
 
-      <!-- Azioni rapide header: Calorie Oggi + Tema Chiaro/Scuro + Ingranaggio Impostazioni -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <div class="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span id="header-today-kcal" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">0 kcal</span>
-        </div>
-
-        <!-- Bottone Toggle Tema Chiaro/Scuro -->
-        <button onclick="toggleTheme()" aria-label="Cambia tema" title="Cambia tema chiaro/scuro"
-          class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 active:scale-95 transition">
-          <!-- Icona Sole (visibile in dark mode) -->
-          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-          <!-- Icona Luna (visibile in light mode) -->
-          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-        </button>
-
-        <!-- Bottone Ingranaggio Impostazioni -->
-        <button onclick="openSettingsModal()" aria-label="Impostazioni" title="Impostazioni"
-          class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 active:scale-95 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      <div class="flex items-center gap-2">
+        <span id="header-kcal-badge" class="text-xs font-bold px-2.5 py-1 rounded-full" style="background-color: var(--warm-soft); color: var(--warm-accent);">
+          0 kcal oggi
+        </span>
+        <button onclick="openSettings()" aria-label="Impostazioni" class="w-9 h-9 rounded-xl flex items-center justify-center border transition active:scale-95" style="background-color: var(--bg-elevated); border-color: var(--border-color); color: var(--text-main);">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content Area (Max 480px mobile-first) -->
-  <main class="max-w-[480px] mx-auto px-4 pt-4">
-
-    <!-- Banner Discreto Installazione PWA (se disponibile) -->
-    <div id="pwa-install-banner" class="hidden mb-4 bg-gradient-to-r from-emerald-500/15 to-teal-500/10 border border-emerald-500/30 rounded-2xl p-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shrink-0">
-          +
-        </div>
-        <div class="min-w-0">
-          <p class="text-xs font-bold text-slate-900 dark:text-white truncate">Installa BitFit sul telefono</p>
-          <p class="text-[11px] text-slate-600 dark:text-slate-400 truncate">Accesso rapido a schermo intero</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="triggerPwaInstall()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
-          Installa
-        </button>
-        <button onclick="dismissPwaBanner()" class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs" aria-label="Chiudi">
-          ✕
-        </button>
-      </div>
-    </div>
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-24">
 
     <!-- ==================== TAB 1: SCHEDA ==================== -->
-    <section id="tab-scheda" class="space-y-4">
+    <section id="view-plan" class="space-y-4">
 
-      <!-- Selettore 3 Settimane + Copia nella prossima -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 space-y-2 shadow-sm dark:shadow-none">
-        <div class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl">
-          <button onclick="selectWeek(0)" id="week-btn-0" class="py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            Scorsa
-          </button>
-          <button onclick="selectWeek(1)" id="week-btn-1" class="py-2 px-2 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
-            Corrente
-          </button>
-          <button onclick="selectWeek(2)" id="week-btn-2" class="py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            Prossima
-          </button>
+      <!-- Selettore Settimana + Copia -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex p-1 rounded-2xl border" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
+          <button onclick="setWeek(-1)" id="week-btn--1" class="week-tab px-2.5 py-1.5 rounded-xl text-xs font-bold transition">Scorsa</button>
+          <button onclick="setWeek(0)" id="week-btn-0" class="week-tab px-2.5 py-1.5 rounded-xl text-xs font-bold transition">Corrente</button>
+          <button onclick="setWeek(1)" id="week-btn-1" class="week-tab px-2.5 py-1.5 rounded-xl text-xs font-bold transition">Prossima</button>
         </div>
 
-        <!-- Barra info settimana & Copia nella prossima -->
-        <div class="flex items-center justify-between px-2 py-1">
-          <div class="text-xs text-slate-500 dark:text-slate-400">
-            Completati: <span id="week-progress-text" class="font-bold text-emerald-600 dark:text-emerald-400">0/0</span>
-          </div>
-          <button id="btn-copy-next-week" onclick="copyToNextWeek()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 active:scale-95 transition flex items-center gap-1">
-            <span>Copia nella prossima</span>
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Barra dei 7 Giorni della Settimana -->
-      <div class="grid grid-cols-7 gap-1.5" id="day-filters">
-        <!-- Popolato via JS -->
-      </div>
-
-      <!-- Intestazione Giorno Selezionato -->
-      <div class="flex items-center justify-between pt-1">
-        <div class="flex items-center gap-2">
-          <h2 id="selected-day-title" class="text-base font-bold text-slate-900 dark:text-white">Lunedì</h2>
-          <span id="selected-day-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
-            Incompleto
-          </span>
-        </div>
-        <span id="selected-day-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Riposo</span>
-      </div>
-
-      <!-- Lista Esercizi del Giorno oppure Giorno di Riposo -->
-      <div id="exercise-list" class="space-y-3">
-        <!-- Popolato via JS -->
-      </div>
-
-      <!-- Bottone Aggiungi Esercizio -->
-      <div class="pt-1">
-        <button onclick="openExerciseModal()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm transition shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-          <span>Aggiungi esercizio</span>
+        <button id="btn-copy-next" onclick="copyToNextWeek()" class="px-3 py-2 rounded-xl text-xs font-bold border transition active:scale-95 flex items-center gap-1.5" style="background-color: var(--bg-surface); border-color: var(--border-color); color: var(--accent-text);">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copia nella prossima</span>
         </button>
       </div>
+
+      <!-- Giorni Lun - Dom -->
+      <div id="day-pills" class="grid grid-cols-7 gap-1.5"></div>
+
+      <!-- Intestazione Giorno + Aggiungi -->
+      <div class="flex items-center justify-between pt-1">
+        <div>
+          <h2 id="current-day-title" class="text-lg font-extrabold tracking-tight">Mercoledì</h2>
+          <p id="current-day-subtitle" class="text-xs font-medium" style="color: var(--text-muted);">Oggi · 3 esercizi</p>
+        </div>
+        <button onclick="openExerciseModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition active:scale-95 flex items-center gap-1.5" style="background-color: var(--accent);">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Aggiungi</span>
+        </button>
+      </div>
+
+      <!-- Lista Esercizi del Giorno -->
+      <div id="exercise-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- ==================== TAB 2: STATISTICHE & GRAFICI ==================== -->
-    <section id="tab-stats" class="hidden space-y-4">
+    <!-- ==================== TAB 2: STATISTICHE ==================== -->
+    <section id="view-stats" class="hidden space-y-4">
 
-      <!-- Selettore Intervallo Temporale (7G / 14G / 30G) -->
+      <!-- Filtro Periodo -->
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-slate-900 dark:text-white">Statistiche</h2>
-        <div class="inline-flex bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 rounded-xl">
-          <button onclick="setStatsRange(7)" id="range-btn-7" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">7G</button>
-          <button onclick="setStatsRange(14)" id="range-btn-14" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition">14G</button>
-          <button onclick="setStatsRange(30)" id="range-btn-30" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">30G</button>
+        <h2 class="text-lg font-extrabold tracking-tight">Andamento</h2>
+        <div class="inline-flex p-1 rounded-xl border" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
+          <button onclick="setChartRange(7)" id="range-btn-7" class="range-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">7G</button>
+          <button onclick="setChartRange(14)" id="range-btn-14" class="range-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">14G</button>
+          <button onclick="setChartRange(30)" id="range-btn-30" class="range-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">30G</button>
         </div>
       </div>
 
-      <!-- GRAFICO 1: CALORIE BRUCIATE AL GIORNO -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-none">
-        <div class="flex items-start justify-between gap-2">
+      <!-- Card Grafico Calorie -->
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between">
           <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Calorie bruciate al giorno</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Media: <span id="stat-avg-kcal" class="text-slate-800 dark:text-slate-200 font-semibold">0 kcal</span>
-            </p>
+            <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Calorie bruciate</p>
+            <p id="stat-kcal-summary" class="text-xl font-extrabold mt-0.5">—</p>
           </div>
-          <div class="text-right bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5 rounded-xl">
-            <div class="text-[10px] font-medium text-emerald-700 dark:text-emerald-300">Oggi</div>
-            <div id="stat-today-kcal" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">0 kcal</div>
+          <div class="flex items-center gap-2 text-[11px] font-semibold" style="color: var(--text-muted);">
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:#C86D44;"></span>Oggi</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:#265947;"></span>Attivo</span>
           </div>
         </div>
-
-        <!-- Canvas Chart.js Calorie -->
-        <div class="relative w-full h-48 pt-1">
-          <canvas id="calories-chart"></canvas>
-        </div>
-
-        <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-800/80">
-          <div class="flex items-center gap-3">
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span>Oggi</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span>Allenamento</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300 dark:bg-slate-700 inline-block"></span>Riposo</span>
-          </div>
-          <span id="stat-active-days" class="font-semibold text-slate-700 dark:text-slate-300">0 gg attivi</span>
+        <div class="h-44 w-full">
+          <canvas id="caloriesChart"></canvas>
         </div>
       </div>
 
-      <!-- GRAFICO 2: PESO CORPOREO -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-none">
+      <!-- Card Grafico Peso Corporeo -->
+      <div class="app-card rounded-2xl p-4 space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Peso corporeo</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Attuale: <span id="stat-current-weight" class="text-slate-900 dark:text-white font-bold">--</span>
-              <span id="stat-weight-delta" class="ml-1.5 text-[11px] font-semibold"></span>
-            </p>
+            <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Peso corporeo</p>
+            <p id="stat-weight-summary" class="text-xl font-extrabold mt-0.5">—</p>
           </div>
-        </div>
-
-        <!-- Canvas Chart.js Peso -->
-        <div class="relative w-full h-44 pt-1">
-          <canvas id="weight-chart"></canvas>
-        </div>
-
-        <!-- Campo Rapido "+ Registra peso oggi" -->
-        <div class="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800/80">
-          <input id="weight-input" type="number" step="0.1" min="30" max="250" placeholder="Es. 76.8" class="w-28 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white text-center font-semibold focus:outline-none" />
-          <button onclick="addBodyWeightToday()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 active:scale-98 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition shadow-md shadow-emerald-500/20">
-            + Registra peso oggi
+          <button id="btn-log-today-weight" onclick="toggleWeightInput()" class="px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95" style="background-color: var(--accent-soft); color: var(--accent-text);">
+            Registra peso oggi
           </button>
         </div>
-      </div>
 
+        <!-- Box inserimento rapido peso oggi -->
+        <div id="weight-input-box" class="hidden pt-1">
+          <div class="flex items-center gap-2">
+            <input type="number" step="0.1" id="today-weight-input" class="app-input flex-1 px-3 py-2 rounded-xl text-sm font-bold" placeholder="Es. 75.4" />
+            <span id="weight-unit-badge" class="text-xs font-bold px-2" style="color: var(--text-muted);">kg</span>
+            <button onclick="saveTodayWeight()" class="px-4 py-2 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Salva</button>
+          </div>
+        </div>
+
+        <div class="h-44 w-full">
+          <canvas id="weightChart"></canvas>
+        </div>
+      </div>
     </section>
 
-    <!-- ==================== TAB 3: CONDIVIDI QR ==================== -->
-    <section id="tab-qr" class="hidden space-y-4">
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center space-y-4 shadow-sm dark:shadow-none">
+    <!-- ==================== TAB 3: CONDIVIDI ==================== -->
+    <section id="view-share" class="hidden space-y-4">
+      <div class="app-card rounded-2xl p-5 text-center space-y-4">
         <div>
-          <span id="share-week-badge" class="inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
-            Scheda: Settimana Corrente
-          </span>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white mt-2">Passa la scheda a un amico</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Fai scansionare il QR Code oppure invia il link. Funziona subito senza registrazione.
-          </p>
+          <h2 id="share-week-label" class="text-base font-extrabold">Condividi Settimana Corrente</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Scansiona il QR o copia il codice per passare la scheda senza account</p>
         </div>
 
-        <!-- QR Code Grande e Nitido -->
-        <div class="flex justify-center py-1">
-          <div id="qrcode-container" class="bg-white p-3 rounded-2xl shadow-lg border border-slate-200 dark:border-transparent inline-block"></div>
+        <div class="inline-block p-4 rounded-2xl bg-white border" style="border-color: var(--border-color);">
+          <div id="qrcode"></div>
         </div>
 
-        <!-- Stringa Compatta Copiabile -->
-        <div class="text-left space-y-1.5">
-          <label class="text-xs font-medium text-slate-500 dark:text-slate-400">Codice scheda</label>
-          <input id="base64-output" type="text" readonly class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none select-all" />
-        </div>
-
-        <!-- Bottoni Copia -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="copyShareText('code')" class="bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 active:scale-95 text-slate-900 dark:text-white font-semibold text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-            <span>Copia Codice</span>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="copyShareText('code')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition active:scale-95" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+            Copia codice
           </button>
-          <button onclick="copyShareText('link')" class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
-            <span>Copia Link</span>
+          <button onclick="copyShareText('link')" class="py-2.5 px-3 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--accent);">
+            Copia link
           </button>
         </div>
       </div>
 
-      <!-- Importa Scheda Ricevuta -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-none">
-        <div>
-          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Importa scheda ricevuta</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Incolla il codice o il link ricevuto da un amico e scegli dove salvarlo.</p>
-        </div>
-
-        <textarea id="import-input" rows="2" placeholder="Incolla qui il codice o il link..." class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none"></textarea>
-
-        <div class="flex items-center justify-between gap-2">
-          <label class="text-xs text-slate-500 dark:text-slate-400 shrink-0">Salva in:</label>
-          <select id="import-target-week" class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-semibold focus:outline-none">
-            <option value="1">Settimana Corrente</option>
-            <option value="2">Prossima Settimana</option>
+      <!-- Importa Scheda -->
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold">Importa una scheda</h3>
+          <select id="import-target-week" class="app-input text-xs font-bold px-2.5 py-1.5 rounded-xl">
+            <option value="0">In Settimana Corrente</option>
+            <option value="1">In Prossima Settimana</option>
+            <option value="-1">In Settimana Scorsa</option>
           </select>
         </div>
-
-        <div class="pt-1">
-          <button onclick="importFromInput()" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold text-xs py-3 rounded-xl transition">
-            Carica scheda
-          </button>
-        </div>
+        <textarea id="import-code-input" rows="2" class="app-input w-full p-3 rounded-xl text-xs font-mono" placeholder="Incolla qui il codice o il link ricevuto..."></textarea>
+        <button onclick="importPlanFromInput()" class="w-full py-2.5 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--accent);">
+          Carica scheda
+        </button>
       </div>
     </section>
 
   </main>
 
-  <!-- ==================== BOTTOM NAVIGATION BAR (3 TAB) ==================== -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 transition-colors">
-    <div class="max-w-[480px] mx-auto grid grid-cols-3 px-2 py-1.5">
-      <button onclick="switchTab('scheda')" data-tab="scheda" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-600 dark:text-emerald-400 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-        <span class="text-[11px] font-semibold mt-0.5">Scheda</span>
+  <!-- BOTTOM NAVIGATION (Scheda, Statistiche, Condividi) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-surface) 94%, transparent); border-color: var(--border-color);">
+    <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
+      <button onclick="switchTab('plan')" id="nav-plan" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span>Scheda</span>
       </button>
 
-      <button onclick="switchTab('stats')" data-tab="stats" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-        <span class="text-[11px] font-semibold mt-0.5">Statistiche</span>
+      <button onclick="switchTab('stats')" id="nav-stats" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span>Statistiche</span>
       </button>
 
-      <button onclick="switchTab('qr')" data-tab="qr" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-        <span class="text-[11px] font-semibold mt-0.5">Condividi</span>
+      <button onclick="switchTab('share')" id="nav-share" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+        </svg>
+        <span>Condividi</span>
       </button>
     </div>
   </nav>
 
-  <!-- ==================== ONBOARDING GUIDATO AL PRIMO AVVIO ==================== -->
-  <div id="onboarding-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[94vh] overflow-y-auto shadow-2xl">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-md">
-            B
+  <!-- ==================== MODAL: AGGIUNGI / MODIFICA ESERCIZIO ==================== -->
+  <div id="exercise-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-ex-title" class="text-base font-extrabold">Nuovo esercizio</h3>
+        <button onclick="closeExerciseModal()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Gruppo muscolare</label>
+          <select id="form-group" onchange="onGroupChange()" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-semibold"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Esercizio</label>
+          <select id="form-exercise" onchange="onExerciseChange()" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-semibold"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Attrezzo</label>
+          <select id="form-equipment" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-semibold"></select>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Serie</label>
+            <input type="number" id="form-sets" min="1" max="15" value="3" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-bold text-center" />
           </div>
           <div>
-            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Benvenuto in BitFit</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Crea la tua scheda di partenza in 10 secondi</p>
+            <label id="label-reps-mins" class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Ripetizioni</label>
+            <input type="number" id="form-reps" min="1" max="63" value="10" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-bold text-center" />
+          </div>
+          <div>
+            <label id="label-load" class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Peso (kg)</label>
+            <input type="number" id="form-load" min="0" max="255" value="20" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-bold text-center" />
           </div>
         </div>
-        <button id="onboarding-close-btn" onclick="closeOnboardingModal()" class="hidden w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center">✕</button>
       </div>
 
-      <!-- 1. Sesso -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Sesso</label>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="selectOnboardingSex('M')" id="onb-sex-M" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition bg-emerald-500 text-slate-950 border-emerald-500 shadow-sm">
-            Uomo
-          </button>
-          <button type="button" onclick="selectOnboardingSex('F')" id="onb-sex-F" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800">
-            Donna
-          </button>
+      <div class="flex gap-2.5 pt-2">
+        <button onclick="closeExerciseModal()" class="flex-1 py-3 rounded-xl text-xs font-bold border" style="border-color: var(--border-color);">Annulla</button>
+        <button onclick="saveExerciseForm()" class="flex-1 py-3 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Salva esercizio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFERMA ELIMINAZIONE ==================== -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="app-card w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <div class="space-y-1.5">
+        <h3 class="text-base font-extrabold">Sei sicuro?</h3>
+        <p id="delete-modal-desc" class="text-xs leading-relaxed" style="color: var(--text-muted);">Vuoi rimuovere questo esercizio dalla scheda?</p>
+        <div id="delete-completed-warning" class="hidden p-2.5 rounded-xl text-xs font-semibold mt-2" style="background-color: var(--danger-soft); color: var(--danger);">
+          Attenzione: questo esercizio risulta già completato e influisce sulle calorie di oggi.
         </div>
       </div>
+      <div class="flex gap-2.5">
+        <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-color);">Annulla</button>
+        <button onclick="confirmDeleteExercise()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white" style="background-color: var(--danger);">Elimina</button>
+      </div>
+    </div>
+  </div>
 
-      <!-- 2. Fascia d'età & Peso attuale -->
-      <div class="grid grid-cols-12 gap-2.5">
-        <div class="col-span-7">
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Fascia d'età</label>
-          <div class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
-            <button type="button" onclick="selectOnboardingAge('u30')" id="onb-age-u30" class="py-2 rounded-lg text-[11px] font-bold transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
-              &lt; 30
-            </button>
-            <button type="button" onclick="selectOnboardingAge('30_45')" id="onb-age-30_45" class="py-2 rounded-lg text-[11px] font-semibold transition text-slate-500 dark:text-slate-400">
-              30–45
-            </button>
-            <button type="button" onclick="selectOnboardingAge('o45')" id="onb-age-o45" class="py-2 rounded-lg text-[11px] font-semibold transition text-slate-500 dark:text-slate-400">
-              &gt; 45
-            </button>
+  <!-- ==================== MODAL: IMPOSTAZIONI ==================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Impostazioni</h3>
+        <button onclick="closeSettings()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <!-- A) Tema Interfaccia -->
+        <div class="p-3.5 rounded-2xl border flex items-center justify-between" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+          <div>
+            <p class="text-xs font-extrabold">Tema interfaccia</p>
+            <p id="theme-status-label" class="text-[11px]" style="color: var(--text-muted);">Modalità chiara attiva</p>
+          </div>
+          <button onclick="toggleTheme()" id="btn-theme-toggle" class="px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-2 transition active:scale-95" style="background-color: var(--bg-surface); border-color: var(--border-color);">
+            <span>Cambia tema</span>
+            <span id="theme-toggle-icon">🌙</span>
+          </button>
+        </div>
+
+        <!-- B) Grandezza Font -->
+        <div class="p-3.5 rounded-2xl border space-y-2" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+          <p class="text-xs font-extrabold">Grandezza testo</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setFontSize('sm')" id="font-btn-sm" class="font-opt-btn py-2 rounded-xl text-xs font-bold border transition">Piccolo</button>
+            <button onclick="setFontSize('md')" id="font-btn-md" class="font-opt-btn py-2 rounded-xl text-xs font-bold border transition">Normale</button>
+            <button onclick="setFontSize('lg')" id="font-btn-lg" class="font-opt-btn py-2 rounded-xl text-xs font-bold border transition">Grande</button>
           </div>
         </div>
 
-        <div class="col-span-5">
-          <label for="onb-weight-input" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Peso attuale (kg)</label>
-          <input id="onb-weight-input" type="number" step="0.1" min="35" max="250" value="74.0" class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm font-extrabold text-center text-emerald-600 dark:text-emerald-400 focus:outline-none" />
+        <!-- C) Unità di misura -->
+        <div class="p-3.5 rounded-2xl border space-y-2" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+          <p class="text-xs font-extrabold">Unità di misura</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setUnitSystem('metric')" id="unit-btn-metric" class="unit-opt-btn py-2 rounded-xl text-xs font-bold border transition">Metrico (kg, km/h)</button>
+            <button onclick="setUnitSystem('imperial')" id="unit-btn-imperial" class="unit-opt-btn py-2 rounded-xl text-xs font-bold border transition">USA (lb, mph)</button>
+          </div>
+        </div>
+
+        <!-- D) Backup dati sul dispositivo -->
+        <div class="p-3.5 rounded-2xl border space-y-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+          <div>
+            <p class="text-xs font-extrabold">Backup dati sul dispositivo</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Esporta o ripristina schede, pesi e calorie in un file JSON</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportBackupJSON()" class="py-2 px-3 rounded-xl text-xs font-bold border transition active:scale-95" style="background-color: var(--bg-surface); border-color: var(--border-color);">
+              Esporta backup
+            </button>
+            <label class="py-2 px-3 rounded-xl text-xs font-bold border text-center cursor-pointer transition active:scale-95" style="background-color: var(--bg-surface); border-color: var(--border-color);">
+              Importa backup
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- E) Rigenera scheda guidata -->
+        <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+          <div>
+            <p class="text-xs font-extrabold">Rigenera scheda guidata</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Scegli un nuovo modello mantenendo storico pesi, calorie e settimana scorsa</p>
+          </div>
+          <button onclick="openOnboarding(true)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--accent);">
+            Avvia
+          </button>
+        </div>
+
+        <!-- F) Azzera tutti i dati locali -->
+        <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--danger-soft); border-color: transparent;">
+          <div>
+            <p class="text-xs font-extrabold" style="color: var(--danger);">Azzera tutti i dati locali</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Elimina schede, storico e preferenze dal dispositivo</p>
+          </div>
+          <button onclick="resetAllData()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--danger);">
+            Azzera
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SCELTA GUIDATA INIZIALE (ONBOARDING) ==================== -->
+  <div id="onboarding-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
+    <div class="app-card w-full max-w-lg rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full" style="background-color: var(--accent-soft); color: var(--accent-text);">Configurazione rapida</span>
+          <h2 class="text-lg font-extrabold mt-1.5">Crea la tua scheda su misura</h2>
+          <p id="onboarding-subtitle" class="text-xs" style="color: var(--text-muted);">Inserisci i tuoi dati base e scegli il programma più adatto</p>
+        </div>
+        <button id="onboarding-close-btn" onclick="closeOnboarding()" class="hidden w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Profilo rapido -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-bold mb-1" style="color: var(--text-muted);">Sesso</label>
+          <select id="ob-sex" class="app-input w-full px-2.5 py-2 rounded-xl text-xs font-bold">
+            <option value="M">Uomo</option>
+            <option value="F">Donna</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold mb-1" style="color: var(--text-muted);">Età</label>
+          <select id="ob-age" class="app-input w-full px-2.5 py-2 rounded-xl text-xs font-bold">
+            <option value="young">18 - 29 anni</option>
+            <option value="adult" selected>30 - 49 anni</option>
+            <option value="senior">50+ anni</option>
+          </select>
+        </div>
+        <div>
+          <label id="ob-weight-label" class="block text-[11px] font-bold mb-1" style="color: var(--text-muted);">Peso (kg)</label>
+          <input type="number" step="0.1" id="ob-weight" value="75" class="app-input w-full px-2.5 py-2 rounded-xl text-xs font-bold" />
         </div>
       </div>
 
-      <!-- 3. Livello / Obiettivo (10 Template) -->
-      <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Scegli il programma più vicino a te</label>
-          <span id="onb-template-days-badge" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">3 gg/sett</span>
-        </div>
-        <div id="onb-template-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
-          <!-- Popolato via JS -->
-        </div>
+      <!-- 10 Schede Base -->
+      <div class="space-y-1.5">
+        <label class="block text-xs font-extrabold">Scegli un programma (10 opzioni)</label>
+        <div id="template-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1"></div>
       </div>
 
-      <button type="button" onclick="completeOnboarding()" class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm py-3.5 rounded-2xl transition shadow-lg shadow-emerald-500/25">
-        Crea la mia scheda
+      <button onclick="applyOnboarding()" class="w-full py-3 rounded-2xl text-sm font-extrabold text-white shadow-sm transition active:scale-95" style="background-color: var(--accent);">
+        Genera scheda
       </button>
     </div>
   </div>
 
-  <!-- ==================== MODAL IMPOSTAZIONI (INGRANAGGIO) ==================== -->
-  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">Impostazioni</h3>
-        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center">✕</button>
-      </div>
-
-      <!-- Aspetto -->
-      <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
-        <div>
-          <p class="text-xs font-bold text-slate-900 dark:text-white">Tema interfaccia</p>
-          <p id="settings-theme-label" class="text-[11px] text-slate-500 dark:text-slate-400">Modalità scura attiva</p>
-        </div>
-        <button onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white shadow-sm active:scale-95 transition">
-          Cambia tema
-        </button>
-      </div>
-
-      <!-- Nuova Scheda Guidata -->
-      <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-        <div>
-          <p class="text-xs font-bold text-slate-900 dark:text-white">Generatore scheda guidato</p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Scegli un nuovo profilo tra i 10 programmi base</p>
-        </div>
-        <button onclick="reopenOnboardingFromSettings()" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition">
-          Avvia
-        </button>
-      </div>
-
-      <!-- Backup Locale JSON -->
-      <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-        <div>
-          <p class="text-xs font-bold text-slate-900 dark:text-white">Backup dati sul dispositivo</p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Esporta o ripristina schede, storico pesi e calorie in JSON</p>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white hover:border-emerald-500 transition">
-            Esporta JSON
-          </button>
-          <label class="py-2.5 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white hover:border-indigo-500 transition text-center cursor-pointer">
-            Importa JSON
-            <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
-          </label>
-        </div>
-      </div>
-
-      <!-- File PWA per Deploy (manifest.json & sw.js) -->
-      <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-        <div>
-          <p class="text-xs font-bold text-slate-900 dark:text-white">File App Offline (PWA)</p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Scarica <code class="font-mono">manifest.json</code> e <code class="font-mono">sw.js</code> per pubblicare l'app su GitHub Pages o Netlify</p>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="downloadPwaFile('manifest')" class="py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition">
-            Scarica manifest.json
-          </button>
-          <button onclick="downloadPwaFile('sw')" class="py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition">
-            Scarica sw.js
-          </button>
-        </div>
-      </div>
-
-      <!-- Reset completo -->
-      <div class="pt-1 flex justify-between items-center">
-        <button onclick="resetAllAppData()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
-          Azzera tutti i dati locali
-        </button>
-        <span class="text-[11px] text-slate-400">BitFit PWA v1.0</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL CONFERMA ELIMINAZIONE ESERCIZIO ==================== -->
-  <div id="delete-confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-[380px] rounded-3xl p-5 space-y-4 shadow-2xl">
-      <div class="flex items-start gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-400 shrink-0 flex items-center justify-center font-extrabold text-lg">
-          !
-        </div>
-        <div class="space-y-1">
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">Sei sicuro?</h3>
-          <p id="delete-modal-desc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Vuoi davvero eliminare questo esercizio dalla scheda?
-          </p>
-          <p id="delete-modal-done-warning" class="hidden text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-500/15 border border-amber-500/30 rounded-xl px-3 py-2 mt-2">
-            Attenzione: questo esercizio risulta già completato (spuntato). Eliminandolo rimuoverai anche il completamento registrato.
-          </p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button type="button" onclick="closeDeleteModal()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">
-          Annulla
-        </button>
-        <button type="button" onclick="confirmDeleteExercise()" class="py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs transition shadow-md shadow-rose-500/25">
-          Elimina
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL AGGIUNGI / MODIFICA ESERCIZIO ==================== -->
-  <div id="exercise-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 id="modal-title" class="text-base font-bold text-slate-900 dark:text-white">Nuovo esercizio</h3>
-        <button onclick="closeExerciseModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center">✕</button>
-      </div>
-
-      <!-- Giorno -->
-      <div>
-        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Giorno</label>
-        <div class="grid grid-cols-7 gap-1" id="modal-day-selector">
-          <!-- Popolato via JS -->
-        </div>
-      </div>
-
-      <!-- Menu a Cascata: Gruppo Muscolare -> Esercizio -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Gruppo muscolare</label>
-          <select id="modal-category" onchange="onCategoryChange()" class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none">
-            <!-- Popolato via JS -->
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Esercizio</label>
-          <select id="modal-exercise" onchange="onExerciseOrEquipChange()" class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none">
-            <!-- Popolato via JS -->
-          </select>
-        </div>
-      </div>
-
-      <!-- Attrezzo -->
-      <div>
-        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Attrezzo</label>
-        <select id="modal-equipment" onchange="onExerciseOrEquipChange()" class="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none">
-          <!-- Popolato via JS -->
-        </select>
-      </div>
-
-      <!-- Parametri Numerici Contestuali -->
-      <div class="grid grid-cols-3 gap-2.5 pt-1">
-        <!-- Serie -->
-        <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 text-center">
-          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Serie</div>
-          <div class="flex items-center justify-between mt-1.5">
-            <button type="button" onclick="stepVal('sets', -1, 1, 15)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-none">-</button>
-            <span id="val-sets" class="text-sm font-bold text-slate-900 dark:text-white">3</span>
-            <button type="button" onclick="stepVal('sets', 1, 1, 15)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-none">+</button>
-          </div>
-        </div>
-
-        <!-- Ripetizioni o Minuti -->
-        <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 text-center">
-          <div id="label-reps" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Ripetizioni</div>
-          <div class="flex items-center justify-between mt-1.5">
-            <button type="button" onclick="stepVal('reps', -1, 1, 60)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-none">-</button>
-            <span id="val-reps" class="text-sm font-bold text-slate-900 dark:text-white">10</span>
-            <button type="button" onclick="stepVal('reps', 1, 1, 60)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-none">+</button>
-          </div>
-        </div>
-
-        <!-- Peso (kg) o Livello/Velocità -->
-        <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 text-center">
-          <div id="label-weight" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Peso (kg)</div>
-          <div class="flex items-center justify-between mt-1.5">
-            <button type="button" onclick="stepVal('weight', -2, 0, 255)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-none">-</button>
-            <input id="input-weight" type="number" min="0" max="255" value="40" onchange="syncWeightInput()" class="w-11 bg-transparent text-sm font-bold text-emerald-600 dark:text-emerald-400 text-center focus:outline-none" />
-            <button type="button" onclick="stepVal('weight', 2, 0, 255)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold shadow-sm dark:shadow-none">+</button>
-          </div>
-        </div>
-      </div>
-
-      <button onclick="saveExerciseFromModal()" class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-98 text-slate-950 font-bold text-sm py-3.5 rounded-2xl transition shadow-lg shadow-emerald-500/20">
-        Salva nella scheda
-      </button>
-    </div>
-  </div>
+  <!-- TOAST NOTIFICA -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg opacity-0 pointer-events-none transition-opacity duration-200" style="background-color: #1F2421;"></div>
 
   <script>
-    /**
-     * ============================================================================
-     * 1. CONFIGURAZIONE PWA (MANIFEST DINAMICO, ICONA SVG & SERVICE WORKER)
-     * ============================================================================
-     */
-    const PWA_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#34d399"/>
-          <stop offset="100%" stop-color="#0d9488"/>
-        </linearGradient>
-      </defs>
-      <rect width="512" height="512" rx="112" fill="url(#g)"/>
-      <text x="256" y="340" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="290" fill="#020617" text-anchor="middle">B</text>
-    </svg>`;
-
-    const PWA_ICON_DATA_URI = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PWA_ICON_SVG);
-
-    const PWA_MANIFEST_OBJECT = {
-      name: 'BitFit — Scheda Palestra & Statistiche',
-      short_name: 'BitFit',
-      description: 'Scheda di allenamento settimanale offline con statistiche e condivisione rapida tramite QR Code.',
-      start_url: './index.html',
-      display: 'standalone',
-      orientation: 'portrait',
-      background_color: '#020617',
-      theme_color: '#020617',
-      icons: [
-        {
-          src: PWA_ICON_DATA_URI,
-          sizes: '192x192',
-          type: 'image/svg+xml',
-          purpose: 'any maskable'
-        },
-        {
-          src: PWA_ICON_DATA_URI,
-          sizes: '512x512',
-          type: 'image/svg+xml',
-          purpose: 'any maskable'
-        }
-      ]
-    };
-
-    const PWA_SERVICE_WORKER_CODE = `const CACHE_NAME = 'bitfit-pwa-v1';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-        return response;
-      }).catch(() => cached);
-    })
-  );
-});`;
-
-    let deferredInstallPrompt = null;
-
-    function initPWA() {
-      // Imposta icona iOS / browser
-      const appleIcon = document.getElementById('apple-touch-icon-link');
-      if (appleIcon) appleIcon.href = PWA_ICON_DATA_URI;
-
-      // Genera manifest dinamico via Blob URL per funzionamento immediato anche single-file
-      try {
-        const manifestBlob = new Blob([JSON.stringify(PWA_MANIFEST_OBJECT, null, 2)], { type: 'application/manifest+json' });
-        const manifestUrl = URL.createObjectURL(manifestBlob);
-        document.getElementById('pwa-manifest-link').href = manifestUrl;
-      } catch {}
-
-      // Registra Service Worker esterno se presente su HTTPS/localhost, con fallback sicuro
-      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {
-          // Fallback silenzioso in ambienti preview/sandbox senza file sw.js fisico
-        });
-      }
-
-      // Intercetta prompt nativo "Installa App"
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-        if (!localStorage.getItem('bitfit_pwa_banner_dismissed')) {
-          document.getElementById('pwa-install-banner').classList.remove('hidden');
-        }
-      });
-
-      window.addEventListener('appinstalled', () => {
-        deferredInstallPrompt = null;
-        document.getElementById('pwa-install-banner').classList.add('hidden');
-        showToast('BitFit installata sul dispositivo!');
+    // ==================== REGISTRAZIONE SERVICE WORKER PWA ====================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
-    async function triggerPwaInstall() {
-      if (!deferredInstallPrompt) {
-        showToast('Usa "Aggiungi a schermata Home" dal menu del browser');
-        return;
-      }
-      deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice;
-      if (outcome === 'accepted') {
-        document.getElementById('pwa-install-banner').classList.add('hidden');
-      }
-      deferredInstallPrompt = null;
-    }
-
-    function dismissPwaBanner() {
-      document.getElementById('pwa-install-banner').classList.add('hidden');
-      localStorage.setItem('bitfit_pwa_banner_dismissed', '1');
-    }
-
-    function downloadPwaFile(type) {
-      let filename = '';
-      let content = '';
-      let mime = '';
-
-      if (type === 'manifest') {
-        filename = 'manifest.json';
-        const exportManifest = {
-          ...PWA_MANIFEST_OBJECT,
-          icons: [
-            { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-            { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }
-          ]
-        };
-        content = JSON.stringify(exportManifest, null, 2);
-        mime = 'application/json';
-      } else {
-        filename = 'sw.js';
-        content = PWA_SERVICE_WORKER_CODE;
-        mime = 'application/javascript';
-      }
-
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`Scaricato ${filename}`);
-    }
-
-    /**
-     * ============================================================================
-     * 2. TEMA CHIARO / SCURO
-     * ============================================================================
-     */
-    const THEME_STORAGE_KEY = 'bitfit_theme_v1';
-
-    function initTheme() {
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-      const isDark = savedTheme ? savedTheme === 'dark' : true; // Default: tema scuro
-      applyTheme(isDark, false);
-    }
-
-    function applyTheme(isDark, reRenderCharts = true) {
-      const htmlEl = document.documentElement;
-      const metaTheme = document.getElementById('meta-theme-color');
-      const settingsLabel = document.getElementById('settings-theme-label');
-
-      if (isDark) {
-        htmlEl.classList.add('dark');
-        if (metaTheme) metaTheme.content = '#020617';
-        if (settingsLabel) settingsLabel.textContent = 'Modalità scura attiva';
-      } else {
-        htmlEl.classList.remove('dark');
-        if (metaTheme) metaTheme.content = '#f8fafc';
-        if (settingsLabel) settingsLabel.textContent = 'Modalità chiara attiva';
-      }
-
-      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
-
-      if (reRenderCharts && !document.getElementById('tab-stats').classList.contains('hidden')) {
-        renderStats();
-      }
-    }
-
-    function toggleTheme() {
-      const currentlyDark = document.documentElement.classList.contains('dark');
-      applyTheme(!currentlyDark, true);
-    }
-
-    /**
-     * ============================================================================
-     * 3. TASSONOMIA & COSTANTI SCHEMA BINARIO (32 BIT PER ESERCIZIO + 1B HEADER)
-     * ============================================================================
-     */
-    const SCHEMA_VERSION = 2; // 4 bit
-    const MAX_EXERCISES = 15; // 4 bit (0..15)
-
-    const WEEK_LABELS = ['Settimana Scorsa', 'Settimana Corrente', 'Prossima Settimana'];
-
-    const DAYS = [
-      { short: 'lun', label: 'Lun', full: 'Lunedì' },
-      { short: 'mar', label: 'Mar', full: 'Martedì' },
-      { short: 'mer', label: 'Mer', full: 'Mercoledì' },
-      { short: 'gio', label: 'Gio', full: 'Giovedì' },
-      { short: 'ven', label: 'Ven', full: 'Venerdì' },
-      { short: 'sab', label: 'Sab', full: 'Sabato' },
-      { short: 'dom', label: 'Dom', full: 'Domenica' }
-    ]; // 3 bit (0..6)
+    // ==================== TASSONOMIA ESERCIZI (32 BIT PACKING) ====================
+    const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+    const DAYS_FULL = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 
     const TAXONOMY = [
       {
         name: 'Petto',
-        badge: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
-        exercises: ['Panca piana', 'Panca inclinata', 'Croci', 'Dip alle parallele', 'Piegamenti', 'Chest press', 'Pullover']
+        isCardio: false,
+        kcalFactor: 5.5,
+        exercises: ['Panca piana', 'Spinte manubri', 'Croci ai cavi', 'Chest Press', 'Piegamenti']
       },
       {
-        name: 'Dorso',
-        badge: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
-        exercises: ['Lat machine', 'Rematore', 'Trazioni', 'Pulley basso', 'Hyperextension', 'Stacco da terra']
+        name: 'Schiena',
+        isCardio: false,
+        kcalFactor: 6.0,
+        exercises: ['Lat Machine', 'Rematore manubrio', 'Pulley basso', 'Trazioni', 'Hyperextension']
       },
       {
         name: 'Gambe',
-        badge: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30',
-        exercises: ['Squat', 'Leg press', 'Leg extension', 'Leg curl', 'Affondi', 'Calf raise', 'Hip thrust']
+        isCardio: false,
+        kcalFactor: 7.2,
+        exercises: ['Squat', 'Leg Press', 'Affondi', 'Leg Extension', 'Leg Curl', 'Calf Raise']
       },
       {
         name: 'Spalle',
-        badge: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30',
-        exercises: ['Military press', 'Alzate laterali', 'Alzate frontali', 'Face pull', 'Shoulder press', 'Arnold press']
+        isCardio: false,
+        kcalFactor: 4.8,
+        exercises: ['Military Press', 'Alzate laterali', 'Alzate frontali', 'Shoulder Press', 'Face Pull']
       },
       {
         name: 'Braccia',
-        badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-        exercises: ['Curl bicipiti', 'Curl a martello', 'French press', 'Pushdown tricipiti', 'Curl concentrato', 'Dip su panca']
+        isCardio: false,
+        kcalFactor: 4.2,
+        exercises: ['Curl bilanciere', 'Curl manubri', 'Pushdown cavi', 'French Press', 'Hammer Curl']
       },
       {
         name: 'Core',
-        badge: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30',
-        exercises: ['Plank', 'Crunch', 'Leg raise', 'Russian twist', 'Ab wheel', 'Crunch ai cavi']
+        isCardio: false,
+        kcalFactor: 4.5,
+        exercises: ['Crunch', 'Plank', 'Leg Raise', 'Russian Twist', 'Ab Wheel']
       },
       {
         name: 'Cardio',
-        badge: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30',
-        exercises: ['Corsa', 'Camminata in salita', 'Vogata', 'Bici', 'Ellittica', 'Salto corda']
+        isCardio: true,
+        kcalFactor: 9.5,
+        exercises: ['Tapis roulant', 'Cyclette', 'Vogatore', 'Ellittica', 'Salto corda']
       }
-    ]; // 3 bit Categoria (0..6), 4 bit Esercizio (0..15)
+    ];
 
     const EQUIPMENT = [
+      'Corpo libero',
       'Bilanciere',
       'Manubri',
-      'Macchina / Cavi',
-      'Corpo libero',
-      'Tapis roulant',
-      'Cyclette',
-      'Vogatore',
+      'Macchina',
+      'Cavi',
+      'Tapis / Cardio',
       'Kettlebell'
-    ]; // 3 bit (0..7)
+    ];
 
-    function isCardioMode(catIdx, equipIdx) {
-      return catIdx === 6 || equipIdx === 4 || equipIdx === 5 || equipIdx === 6;
-    }
-
-    function estimateExerciseCalories(ex) {
-      if (isCardioMode(ex.cat, ex.equip)) {
-        const levelFactor = 1 + (ex.weight || 5) * 0.045;
-        return Math.round(ex.sets * ex.reps * 8.5 * levelFactor);
-      }
-      const catMultiplier = ex.cat === 2 ? 1.35 : (ex.cat === 1 || ex.cat === 0 ? 1.15 : 1.0);
-      const loadFactor = 1 + (ex.weight || 0) * 0.008;
-      return Math.round(ex.sets * (14 + ex.reps * 1.1 * loadFactor) * catMultiplier);
-    }
-
-    /**
-     * ============================================================================
-     * 4. 10 TEMPLATE GUIDATI PER ONBOARDING (ADATTATI A SESSO, ETÀ E PESO)
-     * ============================================================================
-     */
-    const WORKOUT_TEMPLATES = [
+    // 10 PROGRAMMI GUIDATI
+    const TEMPLATES = [
       {
-        id: 0,
-        title: '1. Prima volta in palestra (Total Body soft)',
-        subtitle: 'Macchine guidate e cardio leggero per iniziare in sicurezza',
-        daysLabel: '3 gg/sett',
-        exercises: [
-          { day: 0, cat: 2, exId: 1, equip: 2, sets: 3, reps: 12, baseWeight: 40 },
-          { day: 0, cat: 0, exId: 5, equip: 2, sets: 3, reps: 12, baseWeight: 20 },
-          { day: 0, cat: 6, exId: 1, equip: 4, sets: 1, reps: 15, baseWeight: 5 },
-          { day: 2, cat: 1, exId: 0, equip: 2, sets: 3, reps: 12, baseWeight: 25 },
-          { day: 2, cat: 3, exId: 4, equip: 2, sets: 3, reps: 12, baseWeight: 15 },
-          { day: 2, cat: 5, exId: 1, equip: 3, sets: 3, reps: 15, baseWeight: 0 },
-          { day: 4, cat: 2, exId: 2, equip: 2, sets: 3, reps: 12, baseWeight: 20 },
-          { day: 4, cat: 4, exId: 0, equip: 1, sets: 3, reps: 12, baseWeight: 6 },
-          { day: 4, cat: 6, exId: 3, equip: 5, sets: 1, reps: 15, baseWeight: 4 }
+        id: 'beginner',
+        title: 'Prima volta in palestra',
+        desc: 'Full body leggero 3 volte a settimana per imparare i movimenti base.',
+        items: [
+          { d: 0, g: 2, e: 1, eq: 3, s: 3, r: 12, l: 40 },
+          { d: 0, g: 0, e: 3, eq: 3, s: 3, r: 12, l: 20 },
+          { d: 0, g: 1, e: 0, eq: 3, s: 3, r: 12, l: 25 },
+          { d: 0, g: 6, e: 0, eq: 5, s: 1, r: 15, l: 6 },
+          { d: 2, g: 3, e: 3, eq: 3, s: 3, r: 12, l: 15 },
+          { d: 2, g: 1, e: 2, eq: 4, s: 3, r: 12, l: 20 },
+          { d: 2, g: 5, e: 0, eq: 0, s: 3, r: 15, l: 0 },
+          { d: 4, g: 2, e: 3, eq: 3, s: 3, r: 12, l: 25 },
+          { d: 4, g: 4, e: 1, eq: 2, s: 3, r: 12, l: 8 },
+          { d: 4, g: 6, e: 1, eq: 5, s: 1, r: 20, l: 5 }
         ]
       },
       {
-        id: 1,
-        title: '2. Dimagrimento & Cardio attivo',
-        subtitle: 'Alto dispendio calorico con circuiti multiarticolari e cardio',
-        daysLabel: '4 gg/sett',
-        exercises: [
-          { day: 0, cat: 2, exId: 0, equip: 1, sets: 3, reps: 15, baseWeight: 16 },
-          { day: 0, cat: 6, exId: 1, equip: 4, sets: 1, reps: 25, baseWeight: 8 },
-          { day: 1, cat: 0, exId: 4, equip: 3, sets: 3, reps: 12, baseWeight: 0 },
-          { day: 1, cat: 1, exId: 3, equip: 2, sets: 3, reps: 15, baseWeight: 30 },
-          { day: 3, cat: 6, exId: 2, equip: 6, sets: 1, reps: 20, baseWeight: 7 },
-          { day: 3, cat: 5, exId: 3, equip: 7, sets: 3, reps: 20, baseWeight: 8 },
-          { day: 5, cat: 2, exId: 4, equip: 1, sets: 3, reps: 14, baseWeight: 12 },
-          { day: 5, cat: 6, exId: 0, equip: 4, sets: 1, reps: 20, baseWeight: 9 }
+        id: 'weightloss',
+        title: 'Dimagrimento & Cardio',
+        desc: '4 sedute tra circuiti metabolici e lavoro aerobico progressivo.',
+        items: [
+          { d: 0, g: 6, e: 0, eq: 5, s: 1, r: 25, l: 7 },
+          { d: 0, g: 2, e: 2, eq: 2, s: 3, r: 14, l: 12 },
+          { d: 0, g: 5, e: 1, eq: 0, s: 3, r: 30, l: 0 },
+          { d: 1, g: 6, e: 2, eq: 5, s: 2, r: 12, l: 6 },
+          { d: 1, g: 0, e: 4, eq: 0, s: 3, r: 12, l: 0 },
+          { d: 3, g: 6, e: 3, eq: 5, s: 1, r: 25, l: 7 },
+          { d: 3, g: 1, e: 0, eq: 3, s: 3, r: 15, l: 30 },
+          { d: 5, g: 6, e: 0, eq: 5, s: 1, r: 30, l: 8 }
         ]
       },
       {
-        id: 2,
-        title: '3. Tonificazione generale 3 giorni',
-        subtitle: 'Equilibrio tra parte alta, gambe, glutei e core',
-        daysLabel: '3 gg/sett',
-        exercises: [
-          { day: 0, cat: 2, exId: 6, equip: 0, sets: 4, reps: 12, baseWeight: 40 },
-          { day: 0, cat: 2, exId: 4, equip: 1, sets: 3, reps: 12, baseWeight: 14 },
-          { day: 0, cat: 5, exId: 0, equip: 3, sets: 3, reps: 40, baseWeight: 0 },
-          { day: 2, cat: 0, exId: 1, equip: 1, sets: 3, reps: 12, baseWeight: 16 },
-          { day: 2, cat: 1, exId: 0, equip: 2, sets: 3, reps: 12, baseWeight: 35 },
-          { day: 2, cat: 3, exId: 1, equip: 1, sets: 3, reps: 15, baseWeight: 6 },
-          { day: 4, cat: 2, exId: 1, equip: 2, sets: 3, reps: 15, baseWeight: 70 },
-          { day: 4, cat: 4, exId: 3, equip: 2, sets: 3, reps: 15, baseWeight: 15 },
-          { day: 4, cat: 6, exId: 4, equip: 5, sets: 1, reps: 20, baseWeight: 6 }
+        id: 'tone3',
+        title: 'Tonificazione 3 giorni',
+        desc: 'Equilibrio tra gambe, glutei, parte alta e cardio moderato.',
+        items: [
+          { d: 0, g: 2, e: 0, eq: 1, s: 4, r: 12, l: 35 },
+          { d: 0, g: 2, e: 2, eq: 2, s: 3, r: 12, l: 14 },
+          { d: 0, g: 5, e: 2, eq: 0, s: 3, r: 15, l: 0 },
+          { d: 2, g: 1, e: 0, eq: 3, s: 3, r: 12, l: 30 },
+          { d: 2, g: 0, e: 1, eq: 2, s: 3, r: 12, l: 12 },
+          { d: 2, g: 3, e: 1, eq: 2, s: 3, r: 15, l: 6 },
+          { d: 4, g: 2, e: 1, eq: 3, s: 4, r: 12, l: 60 },
+          { d: 4, g: 6, e: 3, eq: 5, s: 1, r: 20, l: 6 }
         ]
       },
       {
-        id: 3,
-        title: '4. Ricomposizione corporea',
-        subtitle: 'Pesi progressivi abbinati a rifinitura metabolica',
-        daysLabel: '4 gg/sett',
-        exercises: [
-          { day: 0, cat: 0, exId: 0, equip: 0, sets: 4, reps: 10, baseWeight: 45 },
-          { day: 0, cat: 1, exId: 1, equip: 1, sets: 4, reps: 10, baseWeight: 18 },
-          { day: 1, cat: 2, exId: 0, equip: 0, sets: 4, reps: 10, baseWeight: 55 },
-          { day: 1, cat: 2, exId: 3, equip: 2, sets: 3, reps: 12, baseWeight: 30 },
-          { day: 3, cat: 3, exId: 0, equip: 1, sets: 4, reps: 10, baseWeight: 20 },
-          { day: 3, cat: 4, exId: 1, equip: 1, sets: 3, reps: 12, baseWeight: 12 },
-          { day: 4, cat: 2, exId: 6, equip: 0, sets: 4, reps: 10, baseWeight: 60 },
-          { day: 4, cat: 6, exId: 1, equip: 4, sets: 1, reps: 20, baseWeight: 8 }
+        id: 'recomp',
+        title: 'Ricomposizione corporea',
+        desc: '4 allenamenti per ridurre massa grassa mantenendo tono muscolare.',
+        items: [
+          { d: 0, g: 0, e: 0, eq: 1, s: 4, r: 10, l: 45 },
+          { d: 0, g: 1, e: 1, eq: 2, s: 4, r: 10, l: 18 },
+          { d: 1, g: 2, e: 0, eq: 1, s: 4, r: 10, l: 55 },
+          { d: 1, g: 5, e: 1, eq: 0, s: 3, r: 40, l: 0 },
+          { d: 3, g: 3, e: 0, eq: 1, s: 4, r: 10, l: 30 },
+          { d: 3, g: 4, e: 0, eq: 1, s: 3, r: 12, l: 22 },
+          { d: 4, g: 2, e: 1, eq: 3, s: 4, r: 12, l: 80 },
+          { d: 4, g: 6, e: 0, eq: 5, s: 1, r: 20, l: 8 }
         ]
       },
       {
-        id: 4,
-        title: '5. Ipertrofia Upper / Lower 4 giorni',
-        subtitle: 'Divisione classica parte superiore e inferiore per volume ottimale',
-        daysLabel: '4 gg/sett',
-        exercises: [
-          { day: 0, cat: 0, exId: 0, equip: 0, sets: 4, reps: 8,  baseWeight: 55 },
-          { day: 0, cat: 1, exId: 0, equip: 2, sets: 4, reps: 10, baseWeight: 45 },
-          { day: 0, cat: 3, exId: 1, equip: 1, sets: 3, reps: 12, baseWeight: 10 },
-          { day: 1, cat: 2, exId: 0, equip: 0, sets: 4, reps: 8,  baseWeight: 70 },
-          { day: 1, cat: 2, exId: 1, equip: 2, sets: 3, reps: 12, baseWeight: 100 },
-          { day: 3, cat: 0, exId: 1, equip: 1, sets: 4, reps: 10, baseWeight: 22 },
-          { day: 3, cat: 1, exId: 3, equip: 2, sets: 4, reps: 10, baseWeight: 45 },
-          { day: 4, cat: 2, exId: 6, equip: 0, sets: 4, reps: 10, baseWeight: 75 },
-          { day: 4, cat: 5, exId: 2, equip: 3, sets: 3, reps: 15, baseWeight: 0 }
+        id: 'upperlower',
+        title: 'Upper / Lower (4 giorni)',
+        desc: 'Divisione classica parte superiore e inferiore due volte a settimana.',
+        items: [
+          { d: 0, g: 0, e: 0, eq: 1, s: 4, r: 8, l: 55 },
+          { d: 0, g: 1, e: 0, eq: 3, s: 4, r: 10, l: 45 },
+          { d: 0, g: 3, e: 1, eq: 2, s: 3, r: 12, l: 10 },
+          { d: 1, g: 2, e: 0, eq: 1, s: 4, r: 8, l: 70 },
+          { d: 1, g: 2, e: 4, eq: 3, s: 3, r: 12, l: 35 },
+          { d: 3, g: 0, e: 1, eq: 2, s: 4, r: 10, l: 22 },
+          { d: 3, g: 1, e: 2, eq: 4, s: 4, r: 10, l: 45 },
+          { d: 4, g: 2, e: 1, eq: 3, s: 4, r: 10, l: 100 },
+          { d: 4, g: 5, e: 0, eq: 0, s: 3, r: 20, l: 0 }
         ]
       },
       {
-        id: 5,
-        title: '6. Forza & Fondamentali',
-        subtitle: 'Carichi importanti e basse ripetizioni sui grandi multiarticolari',
-        daysLabel: '3 gg/sett',
-        exercises: [
-          { day: 0, cat: 2, exId: 0, equip: 0, sets: 5, reps: 5,  baseWeight: 85 },
-          { day: 0, cat: 0, exId: 0, equip: 0, sets: 4, reps: 6,  baseWeight: 65 },
-          { day: 2, cat: 1, exId: 5, equip: 0, sets: 5, reps: 5,  baseWeight: 95 },
-          { day: 2, cat: 3, exId: 0, equip: 0, sets: 4, reps: 6,  baseWeight: 40 },
-          { day: 4, cat: 2, exId: 0, equip: 0, sets: 4, reps: 6,  baseWeight: 80 },
-          { day: 4, cat: 1, exId: 1, equip: 0, sets: 4, reps: 6,  baseWeight: 55 },
-          { day: 4, cat: 5, exId: 0, equip: 3, sets: 3, reps: 50, baseWeight: 0 }
+        id: 'strength',
+        title: 'Forza & Fondamentali',
+        desc: 'Carichi progressivi su multiarticolari a basse ripetizioni.',
+        items: [
+          { d: 0, g: 2, e: 0, eq: 1, s: 5, r: 5, l: 85 },
+          { d: 0, g: 2, e: 3, eq: 3, s: 3, r: 10, l: 45 },
+          { d: 2, g: 0, e: 0, eq: 1, s: 5, r: 5, l: 65 },
+          { d: 2, g: 1, e: 1, eq: 2, s: 4, r: 8, l: 26 },
+          { d: 4, g: 3, e: 0, eq: 1, s: 5, r: 6, l: 40 },
+          { d: 4, g: 1, e: 3, eq: 0, s: 4, r: 6, l: 0 }
         ]
       },
       {
-        id: 6,
-        title: '7. Push / Pull / Legs (Intermedio)',
-        subtitle: 'Spinta, tirata e gambe su 3 o 6 giorni per chi ha già esperienza',
-        daysLabel: '3 gg/sett',
-        exercises: [
-          { day: 0, cat: 0, exId: 0, equip: 0, sets: 4, reps: 8,  baseWeight: 65 },
-          { day: 0, cat: 3, exId: 4, equip: 1, sets: 3, reps: 10, baseWeight: 20 },
-          { day: 0, cat: 4, exId: 3, equip: 2, sets: 3, reps: 12, baseWeight: 25 },
-          { day: 2, cat: 1, exId: 2, equip: 3, sets: 4, reps: 8,  baseWeight: 0 },
-          { day: 2, cat: 1, exId: 1, equip: 0, sets: 4, reps: 10, baseWeight: 55 },
-          { day: 2, cat: 4, exId: 0, equip: 0, sets: 3, reps: 10, baseWeight: 28 },
-          { day: 4, cat: 2, exId: 0, equip: 0, sets: 4, reps: 8,  baseWeight: 80 },
-          { day: 4, cat: 2, exId: 3, equip: 2, sets: 3, reps: 12, baseWeight: 35 },
-          { day: 4, cat: 2, exId: 5, equip: 2, sets: 3, reps: 15, baseWeight: 45 }
+        id: 'ppl',
+        title: 'Push / Pull / Legs',
+        desc: 'Spinta, tirata e gambe su 3 o 6 giorni per volume ben distribuito.',
+        items: [
+          { d: 0, g: 0, e: 0, eq: 1, s: 4, r: 8, l: 60 },
+          { d: 0, g: 3, e: 0, eq: 2, s: 3, r: 10, l: 18 },
+          { d: 0, g: 4, e: 2, eq: 4, s: 3, r: 12, l: 25 },
+          { d: 2, g: 1, e: 0, eq: 3, s: 4, r: 10, l: 50 },
+          { d: 2, g: 1, e: 2, eq: 4, s: 3, r: 12, l: 45 },
+          { d: 2, g: 4, e: 0, eq: 1, s: 3, r: 10, l: 28 },
+          { d: 4, g: 2, e: 0, eq: 1, s: 4, r: 8, l: 75 },
+          { d: 4, g: 2, e: 4, eq: 3, s: 3, r: 12, l: 40 }
         ]
       },
       {
-        id: 7,
-        title: '8. Body Builder Split 5 giorni',
-        subtitle: 'Specializzazione per singolo gruppo muscolare ad alto volume',
-        daysLabel: '5 gg/sett',
-        exercises: [
-          { day: 0, cat: 0, exId: 0, equip: 0, sets: 4, reps: 8,  baseWeight: 75 },
-          { day: 0, cat: 0, exId: 2, equip: 1, sets: 3, reps: 12, baseWeight: 16 },
-          { day: 1, cat: 1, exId: 0, equip: 2, sets: 4, reps: 10, baseWeight: 60 },
-          { day: 1, cat: 1, exId: 3, equip: 2, sets: 4, reps: 12, baseWeight: 55 },
-          { day: 2, cat: 2, exId: 0, equip: 0, sets: 4, reps: 8,  baseWeight: 95 },
-          { day: 2, cat: 2, exId: 2, equip: 2, sets: 3, reps: 12, baseWeight: 45 },
-          { day: 3, cat: 3, exId: 5, equip: 1, sets: 4, reps: 10, baseWeight: 22 },
-          { day: 3, cat: 3, exId: 3, equip: 2, sets: 3, reps: 15, baseWeight: 20 },
-          { day: 4, cat: 4, exId: 0, equip: 0, sets: 4, reps: 10, baseWeight: 32 },
-          { day: 4, cat: 4, exId: 2, equip: 0, sets: 4, reps: 10, baseWeight: 28 }
+        id: 'bodybuilder',
+        title: 'Body Builder Split (5 gg)',
+        desc: 'Focus ipertrofia per singolo distretto muscolare ad alto volume.',
+        items: [
+          { d: 0, g: 0, e: 0, eq: 1, s: 4, r: 10, l: 70 },
+          { d: 0, g: 0, e: 2, eq: 4, s: 4, r: 12, l: 20 },
+          { d: 1, g: 1, e: 3, eq: 0, s: 4, r: 10, l: 0 },
+          { d: 1, g: 1, e: 1, eq: 2, s: 4, r: 10, l: 30 },
+          { d: 2, g: 2, e: 0, eq: 1, s: 4, r: 10, l: 90 },
+          { d: 2, g: 2, e: 1, eq: 3, s: 4, r: 12, l: 130 },
+          { d: 3, g: 3, e: 0, eq: 1, s: 4, r: 10, l: 45 },
+          { d: 3, g: 3, e: 1, eq: 2, s: 4, r: 15, l: 12 },
+          { d: 4, g: 4, e: 0, eq: 1, s: 4, r: 10, l: 32 },
+          { d: 4, g: 4, e: 3, eq: 1, s: 4, r: 10, l: 28 }
         ]
       },
       {
-        id: 8,
-        title: '9. Resistenza & Condizionamento atletico',
-        subtitle: 'Cardio strutturato, vogatore e forza resistente con kettlebell',
-        daysLabel: '4 gg/sett',
-        exercises: [
-          { day: 0, cat: 6, exId: 0, equip: 4, sets: 1, reps: 30, baseWeight: 10 },
-          { day: 0, cat: 5, exId: 0, equip: 3, sets: 3, reps: 50, baseWeight: 0 },
-          { day: 1, cat: 2, exId: 4, equip: 7, sets: 3, reps: 14, baseWeight: 16 },
-          { day: 1, cat: 0, exId: 4, equip: 3, sets: 4, reps: 15, baseWeight: 0 },
-          { day: 3, cat: 6, exId: 2, equip: 6, sets: 2, reps: 15, baseWeight: 8 },
-          { day: 5, cat: 6, exId: 3, equip: 5, sets: 1, reps: 35, baseWeight: 7 }
+        id: 'endurance',
+        title: 'Resistenza atletica',
+        desc: 'Condizionamento cardiovascolare e resistenza muscolare.',
+        items: [
+          { d: 0, g: 6, e: 0, eq: 5, s: 1, r: 35, l: 10 },
+          { d: 1, g: 6, e: 2, eq: 5, s: 3, r: 10, l: 8 },
+          { d: 1, g: 5, e: 1, eq: 0, s: 3, r: 45, l: 0 },
+          { d: 3, g: 2, e: 2, eq: 0, s: 4, r: 16, l: 0 },
+          { d: 3, g: 0, e: 4, eq: 0, s: 4, r: 15, l: 0 },
+          { d: 5, g: 6, e: 1, eq: 5, s: 1, r: 40, l: 9 }
         ]
       },
       {
-        id: 9,
-        title: '10. Mobilità, Core & Mantenimento',
-        subtitle: 'Sedute leggere e sostenibili per postura, schiena e benessere',
-        daysLabel: '3 gg/sett',
-        exercises: [
-          { day: 0, cat: 5, exId: 0, equip: 3, sets: 3, reps: 35, baseWeight: 0 },
-          { day: 0, cat: 1, exId: 4, equip: 3, sets: 3, reps: 12, baseWeight: 0 },
-          { day: 2, cat: 6, exId: 1, equip: 4, sets: 1, reps: 20, baseWeight: 6 },
-          { day: 2, cat: 2, exId: 6, equip: 3, sets: 3, reps: 15, baseWeight: 0 },
-          { day: 4, cat: 1, exId: 3, equip: 2, sets: 3, reps: 12, baseWeight: 25 },
-          { day: 4, cat: 5, exId: 1, equip: 3, sets: 3, reps: 15, baseWeight: 0 }
+        id: 'mobility',
+        title: 'Mobilità & Mantenimento',
+        desc: '2-3 sedute leggere per restare attivi senza stress articolare.',
+        items: [
+          { d: 1, g: 6, e: 1, eq: 5, s: 1, r: 20, l: 5 },
+          { d: 1, g: 5, e: 1, eq: 0, s: 3, r: 30, l: 0 },
+          { d: 1, g: 1, e: 4, eq: 0, s: 3, r: 12, l: 0 },
+          { d: 4, g: 6, e: 0, eq: 5, s: 1, r: 20, l: 5 },
+          { d: 4, g: 2, e: 5, eq: 0, s: 3, r: 15, l: 0 }
         ]
       }
     ];
 
-    /**
-     * Calibra i carichi in base a sesso, fascia d'età e peso corporeo inserito
-     */
-    function generatePersonalizedPlan(sex, ageGroup, bodyWeight, templateId) {
-      const tpl = WORKOUT_TEMPLATES.find(t => t.id === templateId) || WORKOUT_TEMPLATES[0];
+    // ==================== STATO APPLICATIVO ====================
+    const STORAGE_KEY = 'bitfit_app_v3';
 
-      const sexFactor = sex === 'F' ? 0.68 : 1.0;
-      const ageFactor = ageGroup === 'o45' ? 0.85 : (ageGroup === '30_45' ? 0.95 : 1.0);
-      const refWeight = sex === 'F' ? 62 : 76;
-      const weightRatio = Math.max(0.75, Math.min(1.3, bodyWeight / refWeight));
-
-      return tpl.exercises.map(item => {
-        const cardio = isCardioMode(item.cat, item.equip);
-        let calibratedWeight = 0;
-
-        if (cardio) {
-          calibratedWeight = item.baseWeight;
-        } else if (item.baseWeight > 0) {
-          const raw = item.baseWeight * sexFactor * ageFactor * weightRatio;
-          calibratedWeight = Math.max(2, Math.round(raw / 2) * 2); // arrotonda a step di 2 kg
-        }
-
-        return {
-          day: item.day,
-          cat: item.cat,
-          exId: item.exId,
-          equip: item.equip,
-          sets: item.sets,
-          reps: item.reps,
-          weight: calibratedWeight,
-          done: false
-        };
-      });
+    function getTodayMondayIndex() {
+      const jsDay = new Date().getDay(); // 0=Dom ... 6=Sab
+      return jsDay === 0 ? 6 : jsDay - 1;
     }
 
-    /**
-     * ============================================================================
-     * 5. ENCODER / DECODER BINARIO COMPATTO (32 BIT PER ESERCIZIO + 1 BYTE HEADER)
-     * ============================================================================
-     */
-    function packExerciseToUint32(ex) {
-      const day    = (ex.day & 0x07) << 29;
-      const cat    = (ex.cat & 0x07) << 26;
-      const exId   = (ex.exId & 0x0F) << 22;
-      const equip  = (ex.equip & 0x07) << 19;
-      const sets   = (ex.sets & 0x0F) << 15;
-      const reps   = (ex.reps & 0x3F) << 9;
-      const weight = (ex.weight & 0xFF) << 1;
-      const done   = (ex.done ? 1 : 0);
-      return (day | cat | exId | equip | sets | reps | weight | done) >>> 0;
+    function getDateISO(offsetDays = 0) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
     }
 
-    function unpackUint32ToExercise(val) {
-      return {
-        day:    (val >>> 29) & 0x07,
-        cat:    (val >>> 26) & 0x07,
-        exId:   (val >>> 22) & 0x0F,
-        equip:  (val >>> 19) & 0x07,
-        sets:   (val >>> 15) & 0x0F,
-        reps:   (val >>> 9) & 0x3F,
-        weight: (val >>> 1) & 0xFF,
-        done:   Boolean(val & 0x01)
-      };
-    }
+    let state = {
+      initialized: false,
+      activeTab: 'plan',
+      activeWeek: 0, // -1 scorsa, 0 corrente, 1 prossima
+      activeDay: getTodayMondayIndex(),
+      chartRange: 14,
+      settings: {
+        theme: 'light',
+        fontSize: 'md',
+        unitSystem: 'metric' // 'metric' | 'imperial'
+      },
+      plans: {
+        '-1': [],
+        '0': [],
+        '1': []
+      },
+      history: [] // [{ date: 'YYYY-MM-DD', kcal: 320, weight: 75.4 }]
+    };
 
-    function encodePlanToBase64(plan) {
-      const count = Math.min(plan.length, MAX_EXERCISES);
-      const buffer = new Uint8Array(1 + count * 4);
-      buffer[0] = ((SCHEMA_VERSION & 0x0F) << 4) | (count & 0x0F);
-
-      for (let i = 0; i < count; i++) {
-        const packed = packExerciseToUint32(plan[i]);
-        const offset = 1 + i * 4;
-        buffer[offset]     = (packed >>> 24) & 0xFF;
-        buffer[offset + 1] = (packed >>> 16) & 0xFF;
-        buffer[offset + 2] = (packed >>> 8) & 0xFF;
-        buffer[offset + 3] = packed & 0xFF;
-      }
-
-      let binaryStr = '';
-      for (let i = 0; i < buffer.length; i++) {
-        binaryStr += String.fromCharCode(buffer[i]);
-      }
-      return btoa(binaryStr)
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=+$/, '');
-    }
-
-    function decodeBase64ToPlan(inputStr) {
-      let cleanStr = inputStr.trim();
-      if (cleanStr.includes('#plan=')) {
-        cleanStr = cleanStr.split('#plan=')[1].split('&')[0];
-      } else if (cleanStr.includes('plan=')) {
-        cleanStr = cleanStr.split('plan=')[1].split('&')[0];
-      }
-
-      let b64 = cleanStr.replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4 !== 0) b64 += '=';
-
-      const binaryStr = atob(b64);
-      if (binaryStr.length < 1) throw new Error('Codice vuoto');
-
-      const bytes = new Uint8Array(binaryStr.length);
-      for (let i = 0; i < binaryStr.length; i++) {
-        bytes[i] = binaryStr.charCodeAt(i);
-      }
-
-      const version = (bytes[0] >>> 4) & 0x0F;
-      const count = bytes[0] & 0x0F;
-
-      if (version !== SCHEMA_VERSION) {
-        throw new Error('Formato codice non compatibile');
-      }
-      if (bytes.length < 1 + count * 4) {
-        throw new Error('Codice incompleto');
-      }
-
-      const decoded = [];
-      for (let i = 0; i < count; i++) {
-        const offset = 1 + i * 4;
-        const val = (
-          ((bytes[offset] << 24) >>> 0) |
-          (bytes[offset + 1] << 16) |
-          (bytes[offset + 2] << 8) |
-          bytes[offset + 3]
-        ) >>> 0;
-        const ex = unpackUint32ToExercise(val);
-        if (ex.day < DAYS.length && ex.cat < TAXONOMY.length && ex.exId < TAXONOMY[ex.cat].exercises.length) {
-          decoded.push(ex);
-        }
-      }
-      return decoded;
-    }
-
-    /**
-     * ============================================================================
-     * 6. HELPER DATE & STATO APPLICAZIONE
-     * ============================================================================
-     */
-    function toLocalISODate(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function getTodayDayIndex() {
-      const jsDay = new Date().getDay();
-      return jsDay === 0 ? 6 : jsDay - 1; // 0 = Lun ... 6 = Dom
-    }
-
-    function getDateForCurrentWeekDay(dayIdx) {
-      const now = new Date();
-      const todayIdx = getTodayDayIndex();
-      const diff = dayIdx - todayIdx;
-      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
-      return toLocalISODate(target);
-    }
-
-    let weeksData = [[], [], []];
-    let selectedWeek = 1; // 0 = Scorsa, 1 = Corrente, 2 = Prossima
-    let selectedDay = getTodayDayIndex();
-    let editingIndex = null;
-    let pendingDeleteIndex = null;
-    let modalState = { day: 0, sets: 3, reps: 10, weight: 40 };
-
-    let historyLog = []; // Array di { date: 'YYYY-MM-DD', kcal: number, weight: number|null }
-    let statsRangeDays = 14;
+    let selectedTemplateId = 'beginner';
+    let editingExerciseId = null;
+    let deletingExerciseId = null;
+    let isRegeneratingMode = false;
     let caloriesChartInstance = null;
     let weightChartInstance = null;
 
-    // Stato onboarding
-    let onboardingState = { sex: 'M', age: 'u30', templateId: 0 };
-    let onboardingCanClose = false;
-
-    const WEEKS_STORAGE_KEY = 'bitfit_weeks_pwa_v1';
-    const HISTORY_STORAGE_KEY = 'bitfit_history_pwa_v1';
-    const PROFILE_STORAGE_KEY = 'bitfit_profile_pwa_v1';
-
-    window.addEventListener('DOMContentLoaded', () => {
-      initTheme();
-      initPWA();
-      updateHeaderDateLabel();
-      initModalDropdowns();
-      initOnboardingUI();
-
-      // Carica storico salvato
-      const rawHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
-      if (rawHistory) {
-        try {
-          const parsed = JSON.parse(rawHistory);
-          if (Array.isArray(parsed)) historyLog = parsed;
-        } catch {}
-      }
-
-      // Controlla se esiste già una scheda salvata o un link #plan=
-      const savedWeeks = localStorage.getItem(WEEKS_STORAGE_KEY);
-      const hash = window.location.hash;
-      const hasHashPlan = hash && hash.includes('plan=');
-
-      if (savedWeeks) {
-        try {
-          const parsed = JSON.parse(savedWeeks);
-          weeksData = [
-            decodeBase64ToPlan(parsed[0] || ''),
-            decodeBase64ToPlan(parsed[1] || ''),
-            decodeBase64ToPlan(parsed[2] || '')
-          ];
-        } catch {
-          weeksData = [[], [], []];
-        }
-      }
-
-      if (hasHashPlan) {
-        try {
-          const imported = decodeBase64ToPlan(hash);
-          weeksData[1] = imported;
-          selectedWeek = 1;
-          selectedDay = imported.length > 0 ? imported[0].day : getTodayDayIndex();
-          renderAll();
-          showToast('Scheda condivisa caricata!');
-          return;
-        } catch {
-          showToast('Link non valido', true);
-        }
-      }
-
-      // Se al primo avvio non ci sono schede salvate, mostra onboarding guidato
-      const hasAnySavedData = Boolean(savedWeeks) && (weeksData[0].length > 0 || weeksData[1].length > 0 || weeksData[2].length > 0);
-      if (!hasAnySavedData && !localStorage.getItem(PROFILE_STORAGE_KEY)) {
-        selectedWeek = 1;
-        selectedDay = getTodayDayIndex();
-        renderAll();
-        openOnboardingModal(false);
-      } else {
-        selectedWeek = 1;
-        selectedDay = getTodayDayIndex();
-        renderAll();
-      }
-    });
-
-    function updateHeaderDateLabel() {
-      const now = new Date();
-      const formatted = now.toLocaleDateString('it-IT', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short'
-      });
-      document.getElementById('header-today-label').textContent = formatted;
-    }
-
-    function saveHistoryToStorage() {
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyLog));
-    }
-
-    function syncCurrentWeekCaloriesToHistory() {
-      const todayISO = toLocalISODate(new Date());
-      const todayIdx = getTodayDayIndex();
-      const currWeek = weeksData[1];
-
-      for (let d = 0; d <= todayIdx; d++) {
-        const dayISO = getDateForCurrentWeekDay(d);
-        const dayExercises = currWeek.filter(e => e.day === d);
-        const burnedKcal = dayExercises
-          .filter(e => e.done)
-          .reduce((sum, e) => sum + estimateExerciseCalories(e), 0);
-
-        let entry = historyLog.find(h => h.date === dayISO);
-        if (!entry) {
-          if (dayISO === todayISO || burnedKcal > 0) {
-            entry = { date: dayISO, kcal: burnedKcal, weight: null };
-            historyLog.push(entry);
-            historyLog.sort((a, b) => a.date.localeCompare(b.date));
-          }
-        } else if (dayISO === todayISO || burnedKcal > 0) {
-          entry.kcal = burnedKcal;
-        }
-      }
-
-      const todayEntry = historyLog.find(h => h.date === todayISO);
-      const todayKcal = todayEntry ? todayEntry.kcal : 0;
-      document.getElementById('header-today-kcal').textContent = `${todayKcal} kcal`;
-
-      saveHistoryToStorage();
-    }
-
-    function saveAllWeeksLocally() {
-      const encodedWeeks = weeksData.map(w => encodePlanToBase64(w));
-      localStorage.setItem(WEEKS_STORAGE_KEY, JSON.stringify(encodedWeeks));
+    // ==================== STORAGE & MIGRAZIONE ====================
+    function loadState() {
       try {
-        history.replaceState(null, '', '#plan=' + encodedWeeks[selectedWeek]);
-      } catch {}
-      return encodedWeeks[selectedWeek];
-    }
-
-    function renderAll() {
-      const activeEncoded = saveAllWeeksLocally();
-      syncCurrentWeekCaloriesToHistory();
-      renderWeekSelector();
-      renderDayFilters();
-      renderExerciseList();
-      renderQRAndShare(activeEncoded);
-      renderStats();
-    }
-
-    /**
-     * ============================================================================
-     * 7. ONBOARDING GUIDATO (10 TEMPLATE + PESO INIZIALE)
-     * ============================================================================
-     */
-    function initOnboardingUI() {
-      renderOnboardingTemplates();
-    }
-
-    function selectOnboardingSex(sex) {
-      onboardingState.sex = sex;
-      ['M', 'F'].forEach(s => {
-        const btn = document.getElementById('onb-sex-' + s);
-        if (s === sex) {
-          btn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold border transition bg-emerald-500 text-slate-950 border-emerald-500 shadow-sm';
-        } else {
-          btn.className = 'py-2.5 px-3 rounded-xl text-xs font-semibold border transition bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800';
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            settings: { ...state.settings, ...(parsed.settings || {}) },
+            plans: { '-1': [], '0': [], '1': [], ...(parsed.plans || {}) }
+          };
         }
-      });
+      } catch (e) {}
 
-      const weightInput = document.getElementById('onb-weight-input');
-      if (sex === 'F' && weightInput.value === '74.0') weightInput.value = '60.0';
-      if (sex === 'M' && weightInput.value === '60.0') weightInput.value = '74.0';
-    }
+      state.activeDay = getTodayMondayIndex();
+      state.activeWeek = 0;
 
-    function selectOnboardingAge(age) {
-      onboardingState.age = age;
-      ['u30', '30_45', 'o45'].forEach(a => {
-        const btn = document.getElementById('onb-age-' + a);
-        if (a === age) {
-          btn.className = 'py-2 rounded-lg text-[11px] font-bold transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
-        } else {
-          btn.className = 'py-2 rounded-lg text-[11px] font-semibold transition text-slate-500 dark:text-slate-400';
+      // Controlla se c'è un piano nell'hash URL (#plan=...)
+      const hash = window.location.hash;
+      if (hash && hash.startsWith('#plan=')) {
+        const code = hash.replace('#plan=', '').trim();
+        const decoded = decodePlan(code);
+        if (decoded && decoded.length > 0) {
+          state.plans['0'] = decoded;
+          state.initialized = true;
+          saveState();
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          setTimeout(() => showToast('Scheda importata dal link!'), 300);
         }
-      });
-    }
-
-    function selectOnboardingTemplate(id) {
-      onboardingState.templateId = id;
-      const tpl = WORKOUT_TEMPLATES.find(t => t.id === id);
-      if (tpl) {
-        document.getElementById('onb-template-days-badge').textContent = tpl.daysLabel;
       }
-      renderOnboardingTemplates();
     }
 
-    function renderOnboardingTemplates() {
-      const container = document.getElementById('onb-template-list');
-      container.innerHTML = WORKOUT_TEMPLATES.map(tpl => {
-        const selected = tpl.id === onboardingState.templateId;
+    function saveState() {
+      syncTodayCaloriesToHistory();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ==================== CALCOLO CALORIE & CONVERSIONI ====================
+    function estimateExerciseKcal(ex) {
+      const group = TAXONOMY[ex.g] || TAXONOMY[0];
+      if (group.isCardio) {
+        const intensity = 1 + (ex.l || 5) * 0.06;
+        return Math.round(ex.s * ex.r * group.kcalFactor * intensity);
+      } else {
+        const loadFactor = 1 + Math.min(ex.l || 0, 150) * 0.005;
+        return Math.round(ex.s * ex.r * (group.kcalFactor * 0.35) * loadFactor);
+      }
+    }
+
+    function getDayCalories(weekKey, dayIdx) {
+      const list = state.plans[String(weekKey)] || [];
+      return list
+        .filter((ex) => ex.d === dayIdx && ex.done)
+        .reduce((acc, ex) => acc + estimateExerciseKcal(ex), 0);
+    }
+
+    function syncTodayCaloriesToHistory() {
+      const todayISO = getDateISO(0);
+      const todayKcal = getDayCalories(0, getTodayMondayIndex());
+      let entry = state.history.find((h) => h.date === todayISO);
+      if (!entry) {
+        entry = { date: todayISO, kcal: todayKcal, weight: null };
+        state.history.push(entry);
+      } else {
+        entry.kcal = todayKcal;
+      }
+      state.history.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function formatWeight(kgVal) {
+      if (kgVal === null || kgVal === undefined || isNaN(kgVal)) return '—';
+      if (state.settings.unitSystem === 'imperial') {
+        return `${(kgVal * 2.20462).toFixed(1)} lb`;
+      }
+      return `${Number(kgVal).toFixed(1).replace('.', ',')} kg`;
+    }
+
+    function formatLoad(val, isCardio) {
+      if (isCardio) {
+        if (state.settings.unitSystem === 'imperial') {
+          return `Liv/Vel ${(val * 0.621371).toFixed(1)}`;
+        }
+        return `Liv/Vel ${val}`;
+      }
+      if (!val || val === 0) return 'Corpo libero';
+      if (state.settings.unitSystem === 'imperial') {
+        return `${Math.round(val * 2.20462)} lb`;
+      }
+      return `${val} kg`;
+    }
+
+    // ==================== BIT-PACKING 32 BIT + BASE64 URL-SAFE ====================
+    function encodePlan(exercises) {
+      const count = Math.min(exercises.length, 255);
+      const buffer = new Uint8Array(1 + count * 4);
+      // Byte 0: version (4 bit = 1) + count high/flag, semplificato in schema v1
+      buffer[0] = (1 << 4) | (count & 0x0f);
+
+      for (let i = 0; i < count; i++) {
+        const ex = exercises[i];
+        const d = (ex.d & 0x07) >>> 0;
+        const g = (ex.g & 0x07) >>> 0;
+        const e = (ex.e & 0x0f) >>> 0;
+        const eq = (ex.eq & 0x07) >>> 0;
+        const s = (Math.min(ex.s, 15) & 0x0f) >>> 0;
+        const r = (Math.min(ex.r, 63) & 0x3f) >>> 0;
+        const l = (Math.min(ex.l, 255) & 0xff) >>> 0;
+        const done = ex.done ? 1 : 0;
+
+        const packed =
+          ((d << 29) |
+            (g << 26) |
+            (e << 22) |
+            (eq << 19) |
+            (s << 15) |
+            (r << 9) |
+            (l << 1) |
+            done) >>> 0;
+
+        const offset = 1 + i * 4;
+        buffer[offset] = (packed >>> 24) & 0xff;
+        buffer[offset + 1] = (packed >>> 16) & 0xff;
+        buffer[offset + 2] = (packed >>> 8) & 0xff;
+        buffer[offset + 3] = packed & 0xff;
+      }
+
+      let binary = '';
+      for (let i = 0; i < buffer.length; i++) {
+        binary += String.fromCharCode(buffer[i]);
+      }
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodePlan(codeStr) {
+      try {
+        let clean = codeStr.trim();
+        if (clean.includes('#plan=')) {
+          clean = clean.split('#plan=')[1];
+        }
+        clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+        while (clean.length % 4 !== 0) clean += '=';
+
+        const binary = atob(clean);
+        if (binary.length < 5) return null;
+
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+
+        const version = (bytes[0] >>> 4) & 0x0f;
+        if (version !== 1) return null;
+
+        const itemCount = Math.floor((bytes.length - 1) / 4);
+        const result = [];
+
+        for (let i = 0; i < itemCount; i++) {
+          const offset = 1 + i * 4;
+          const packed =
+            ((bytes[offset] << 24) |
+              (bytes[offset + 1] << 16) |
+              (bytes[offset + 2] << 8) |
+              bytes[offset + 3]) >>> 0;
+
+          const d = (packed >>> 29) & 0x07;
+          const g = (packed >>> 26) & 0x07;
+          const e = (packed >>> 22) & 0x0f;
+          const eq = (packed >>> 19) & 0x07;
+          const s = (packed >>> 15) & 0x0f;
+          const r = (packed >>> 9) & 0x3f;
+          const l = (packed >>> 1) & 0xff;
+          const done = (packed & 0x01) === 1;
+
+          if (d <= 6 && TAXONOMY[g]) {
+            result.push({
+              id: 'ex_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+              d,
+              g,
+              e: Math.min(e, TAXONOMY[g].exercises.length - 1),
+              eq: Math.min(eq, EQUIPMENT.length - 1),
+              s: Math.max(1, s),
+              r: Math.max(1, r),
+              l,
+              done
+            });
+          }
+        }
+        return result;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    // ==================== ONBOARDING GUIDATO ====================
+    function renderTemplateCards() {
+      const container = document.getElementById('template-cards');
+      container.innerHTML = TEMPLATES.map((t) => {
+        const active = t.id === selectedTemplateId;
         return `
-          <button type="button" onclick="selectOnboardingTemplate(${tpl.id})"
-            class="w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-2.5 ${
-              selected
-                ? 'bg-emerald-500/10 border-emerald-500 ring-1 ring-emerald-500/40'
-                : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-            }">
-            <div class="min-w-0">
-              <div class="text-xs font-bold ${selected ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-900 dark:text-white'} truncate">
-                ${tpl.title}
-              </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                ${tpl.subtitle}
-              </div>
-            </div>
-            <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg ${
-              selected
-                ? 'bg-emerald-500 text-slate-950'
-                : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-            }">
-              ${tpl.daysLabel}
-            </span>
+          <button type="button" onclick="selectTemplate('${t.id}')" class="text-left p-3 rounded-2xl border transition" style="background-color: ${active ? 'var(--accent-soft)' : 'var(--bg-elevated)'}; border-color: ${active ? 'var(--accent)' : 'var(--border-color)'};">
+            <p class="text-xs font-extrabold" style="color: ${active ? 'var(--accent-text)' : 'var(--text-main)'};">${t.title}</p>
+            <p class="text-[11px] mt-0.5 leading-snug" style="color: var(--text-muted);">${t.desc}</p>
           </button>
         `;
       }).join('');
     }
 
-    function openOnboardingModal(canClose = false) {
-      onboardingCanClose = canClose;
-      document.getElementById('onboarding-close-btn').classList.toggle('hidden', !canClose);
-      document.getElementById('onboarding-modal').classList.remove('hidden');
+    function selectTemplate(id) {
+      selectedTemplateId = id;
+      renderTemplateCards();
     }
 
-    function closeOnboardingModal() {
-      if (!onboardingCanClose) return;
-      document.getElementById('onboarding-modal').classList.add('hidden');
+    function openOnboarding(isRegen = false) {
+      isRegeneratingMode = isRegen;
+      closeSettings();
+      const modal = document.getElementById('onboarding-modal');
+      const closeBtn = document.getElementById('onboarding-close-btn');
+      const subtitle = document.getElementById('onboarding-subtitle');
+      const weightLabel = document.getElementById('ob-weight-label');
+      const weightInput = document.getElementById('ob-weight');
+
+      const isImp = state.settings.unitSystem === 'imperial';
+      weightLabel.textContent = isImp ? 'Peso (lb)' : 'Peso (kg)';
+      weightInput.value = isImp ? '165' : '75';
+
+      if (isRegen) {
+        closeBtn.classList.remove('hidden');
+        subtitle.textContent = 'Aggiorna scheda corrente e prossima (storico e settimana scorsa restano intatti)';
+      } else {
+        closeBtn.classList.add('hidden');
+        subtitle.textContent = 'Inserisci i tuoi dati base e scegli il programma più adatto';
+      }
+
+      renderTemplateCards();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
-    function completeOnboarding() {
-      const weightInput = document.getElementById('onb-weight-input');
-      const parsedWeight = parseFloat(weightInput.value);
-      if (isNaN(parsedWeight) || parsedWeight < 35 || parsedWeight > 250) {
-        showToast('Inserisci un peso valido (35–250 kg)', true);
+    function closeOnboarding() {
+      const modal = document.getElementById('onboarding-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function applyOnboarding() {
+      const sex = document.getElementById('ob-sex').value;
+      const age = document.getElementById('ob-age').value;
+      const rawWeight = parseFloat(document.getElementById('ob-weight').value) || 75;
+      const weightKg = state.settings.unitSystem === 'imperial' ? rawWeight / 2.20462 : rawWeight;
+
+      const tpl = TEMPLATES.find((t) => t.id === selectedTemplateId) || TEMPLATES[0];
+
+      // Fattore calibrazione carichi in base a sesso/età
+      let factor = 1.0;
+      if (sex === 'F') factor *= 0.72;
+      if (age === 'senior') factor *= 0.85;
+      if (age === 'young') factor *= 1.05;
+
+      const buildPlan = () =>
+        tpl.items.map((item, idx) => {
+          const isCardio = TAXONOMY[item.g]?.isCardio;
+          const calibratedLoad = isCardio
+            ? item.l
+            : Math.round((item.l * factor) / 2) * 2;
+          return {
+            id: 'ex_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+            d: item.d,
+            g: item.g,
+            e: item.e,
+            eq: item.eq,
+            s: item.s,
+            r: item.r,
+            l: calibratedLoad,
+            done: false
+          };
+        });
+
+      state.plans['0'] = buildPlan();
+      state.plans['1'] = buildPlan();
+
+      if (!isRegeneratingMode) {
+        // Primo avvio: registra il primo peso odierno e inizializza settimana scorsa vuota
+        state.plans['-1'] = [];
+        state.history = [
+          {
+            date: getDateISO(0),
+            kcal: 0,
+            weight: Math.round(weightKg * 10) / 10
+          }
+        ];
+      } else {
+        // Rigenerazione: preserva settimana scorsa e storico, aggiorna peso odierno se inserito
+        const todayISO = getDateISO(0);
+        let entry = state.history.find((h) => h.date === todayISO);
+        if (!entry) {
+          state.history.push({ date: todayISO, kcal: 0, weight: Math.round(weightKg * 10) / 10 });
+        } else if (entry.weight === null) {
+          entry.weight = Math.round(weightKg * 10) / 10;
+        }
+      }
+
+      state.initialized = true;
+      state.activeWeek = 0;
+      state.activeDay = getTodayMondayIndex();
+      saveState();
+      closeOnboarding();
+      renderAll();
+      showToast('Scheda generata con successo!');
+    }
+
+    // ==================== RENDER SCHEDA ====================
+    function isPastDay(weekKey, dayIdx) {
+      const todayIdx = getTodayMondayIndex();
+      if (weekKey === -1) return true;
+      if (weekKey === 0 && dayIdx < todayIdx) return true;
+      return false;
+    }
+
+    function dayHasIncompletePast(weekKey, dayIdx) {
+      if (!isPastDay(weekKey, dayIdx)) return false;
+      const list = state.plans[String(weekKey)] || [];
+      return list.some((ex) => ex.d === dayIdx && !ex.done);
+    }
+
+    function setWeek(w) {
+      state.activeWeek = w;
+      renderPlanView();
+    }
+
+    function setDay(d) {
+      state.activeDay = d;
+      renderPlanView();
+    }
+
+    function renderPlanView() {
+      // Tab settimane
+      [-1, 0, 1].forEach((w) => {
+        const btn = document.getElementById(`week-btn-${w}`);
+        if (w === state.activeWeek) {
+          btn.style.backgroundColor = 'var(--bg-surface)';
+          btn.style.color = 'var(--text-main)';
+          btn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
+        } else {
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = 'var(--text-muted)';
+          btn.style.boxShadow = 'none';
+        }
+      });
+
+      const copyBtn = document.getElementById('btn-copy-next');
+      copyBtn.style.display = state.activeWeek === 1 ? 'none' : 'flex';
+
+      // Pillole giorni Lun-Dom
+      const todayIdx = getTodayMondayIndex();
+      const pillsEl = document.getElementById('day-pills');
+      pillsEl.innerHTML = DAYS_SHORT.map((label, idx) => {
+        const isSelected = idx === state.activeDay;
+        const isToday = state.activeWeek === 0 && idx === todayIdx;
+        const alertPast = dayHasIncompletePast(state.activeWeek, idx);
+        const count = (state.plans[String(state.activeWeek)] || []).filter((e) => e.d === idx).length;
+
+        let bg = 'var(--bg-surface)';
+        let color = 'var(--text-main)';
+        let border = 'var(--border-color)';
+
+        if (isSelected) {
+          bg = 'var(--accent)';
+          color = '#FFFFFF';
+          border = 'var(--accent)';
+        } else if (isToday) {
+          bg = 'var(--accent-soft)';
+          color = 'var(--accent-text)';
+          border = 'var(--accent)';
+        }
+
+        return `
+          <button onclick="setDay(${idx})" class="py-2 rounded-2xl border flex flex-col items-center justify-center transition active:scale-95" style="background-color:${bg}; color:${color}; border-color:${border};">
+            <span class="text-xs font-extrabold leading-none">
+              ${label}${alertPast ? `<span style="color:${isSelected ? '#FFD2D2' : 'var(--danger)'};">!</span>` : ''}
+            </span>
+            <span class="mt-1.5 w-1.5 h-1.5 rounded-full" style="background-color: ${count > 0 ? (isSelected ? '#FFFFFF' : 'var(--accent)') : 'transparent'};"></span>
+          </button>
+        `;
+      }).join('');
+
+      // Titolo giorno
+      const dayExercises = (state.plans[String(state.activeWeek)] || []).filter((e) => e.d === state.activeDay);
+      document.getElementById('current-day-title').textContent = DAYS_FULL[state.activeDay];
+
+      let tag = '';
+      if (state.activeWeek === 0 && state.activeDay === todayIdx) tag = 'Oggi · ';
+      else if (isPastDay(state.activeWeek, state.activeDay)) tag = 'Giorno passato · ';
+
+      document.getElementById('current-day-subtitle').textContent =
+        dayExercises.length === 0
+          ? `${tag}Nessun esercizio`
+          : `${tag}${dayExercises.length} ${dayExercises.length === 1 ? 'esercizio' : 'esercizi'}`;
+
+      // Lista esercizi o Giorno di riposo
+      const listEl = document.getElementById('exercise-list');
+      if (dayExercises.length === 0) {
+        listEl.innerHTML = `
+          <div class="app-card rounded-3xl p-8 text-center space-y-2">
+            <div class="w-11 h-11 rounded-2xl mx-auto flex items-center justify-center text-lg" style="background-color: var(--bg-subtle);">🌿</div>
+            <p class="text-sm font-extrabold">Giorno di riposo</p>
+            <p class="text-xs" style="color: var(--text-muted);">Recupero attivo o aggiungi un esercizio con il tasto in alto.</p>
+          </div>
+        `;
+      } else {
+        const pastIncompleteAllowed = isPastDay(state.activeWeek, state.activeDay);
+        listEl.innerHTML = dayExercises
+          .map((ex) => {
+            const grp = TAXONOMY[ex.g] || TAXONOMY[0];
+            const exName = grp.exercises[ex.e] || 'Esercizio';
+            const eqName = EQUIPMENT[ex.eq] || '';
+            const unitLabel = grp.isCardio ? `${ex.r} min` : `${ex.r} rip`;
+            const loadLabel = formatLoad(ex.l, grp.isCardio);
+            const kcal = estimateExerciseKcal(ex);
+
+            return `
+              <div class="app-card rounded-2xl p-3.5 transition ${ex.done ? 'opacity-75' : ''}">
+                <div class="flex items-start gap-3">
+                  <!-- Spunta -->
+                  <button onclick="toggleExerciseDone('${ex.id}')" aria-label="Segna completato" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition active:scale-90" style="background-color: ${ex.done ? 'var(--accent)' : 'transparent'}; border-color: ${ex.done ? 'var(--accent)' : 'var(--border-strong)'}; color: #fff;">
+                    ${ex.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </button>
+
+                  <!-- Dettagli -->
+                  <div class="flex-1 min-w-0" onclick="openExerciseModal('${ex.id}')">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${grp.name}</span>
+                      <span class="text-[11px] font-medium" style="color: var(--text-muted);">${eqName}</span>
+                    </div>
+                    <p class="text-sm font-extrabold mt-1 ${ex.done ? 'line-through' : ''}">${exName}</p>
+                    <p class="text-xs font-semibold mt-0.5" style="color: var(--text-muted);">
+                      ${ex.s} × ${unitLabel} · ${loadLabel} · <span style="color: var(--warm-accent);">~${kcal} kcal</span>
+                    </p>
+                  </div>
+
+                  <!-- Azione Elimina -->
+                  <button onclick="askDeleteExercise('${ex.id}')" aria-label="Elimina" class="p-1.5 rounded-lg transition hover:opacity-80" style="color: var(--text-faint);">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+
+                ${
+                  pastIncompleteAllowed && !ex.done
+                    ? `<div class="mt-2.5 pt-2.5 border-t flex justify-end" style="border-color: var(--border-color);">
+                        <button onclick="moveExerciseToToday('${ex.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" style="background-color: var(--warm-soft); color: var(--warm-accent);">
+                          <span>Sposta a oggi</span>
+                          <span>→</span>
+                        </button>
+                      </div>`
+                    : ''
+                }
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Aggiorna badge calorie header
+      const todayKcal = getDayCalories(0, todayIdx);
+      document.getElementById('header-kcal-badge').textContent = `${todayKcal} kcal oggi`;
+    }
+
+    function toggleExerciseDone(id) {
+      const list = state.plans[String(state.activeWeek)] || [];
+      const ex = list.find((item) => item.id === id);
+      if (!ex) return;
+      ex.done = !ex.done;
+      saveState();
+      renderPlanView();
+      if (state.activeTab === 'stats') renderStatsView();
+    }
+
+    function moveExerciseToToday(id) {
+      const sourceList = state.plans[String(state.activeWeek)] || [];
+      const idx = sourceList.findIndex((item) => item.id === id);
+      if (idx === -1) return;
+
+      const [ex] = sourceList.splice(idx, 1);
+      ex.d = getTodayMondayIndex();
+      ex.done = false;
+      state.plans['0'].push(ex);
+
+      saveState();
+      renderPlanView();
+      showToast('Esercizio spostato a oggi');
+    }
+
+    function copyToNextWeek() {
+      if (state.activeWeek === 1) return;
+      const targetWeek = String(state.activeWeek + 1);
+      const currentList = state.plans[String(state.activeWeek)] || [];
+      state.plans[targetWeek] = currentList.map((ex, i) => ({
+        ...ex,
+        id: 'ex_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+        done: false
+      }));
+      saveState();
+      showToast(state.activeWeek === -1 ? 'Copiata nella settimana corrente' : 'Copiata nella prossima settimana');
+    }
+
+    // ==================== MODALE ESERCIZIO ====================
+    function openExerciseModal(id = null) {
+      editingExerciseId = id;
+      const groupSel = document.getElementById('form-group');
+      groupSel.innerHTML = TAXONOMY.map((g, idx) => `<option value="${idx}">${g.name}</option>`).join('');
+
+      const eqSel = document.getElementById('form-equipment');
+      eqSel.innerHTML = EQUIPMENT.map((eq, idx) => `<option value="${idx}">${eq}</option>`).join('');
+
+      if (id) {
+        const list = state.plans[String(state.activeWeek)] || [];
+        const ex = list.find((item) => item.id === id);
+        if (ex) {
+          document.getElementById('modal-ex-title').textContent = 'Modifica esercizio';
+          groupSel.value = ex.g;
+          onGroupChange();
+          document.getElementById('form-exercise').value = ex.e;
+          eqSel.value = ex.eq;
+          document.getElementById('form-sets').value = ex.s;
+          document.getElementById('form-reps').value = ex.r;
+          const isCardio = TAXONOMY[ex.g]?.isCardio;
+          const displayLoad =
+            state.settings.unitSystem === 'imperial'
+              ? isCardio
+                ? (ex.l * 0.621371).toFixed(1)
+                : Math.round(ex.l * 2.20462)
+              : ex.l;
+          document.getElementById('form-load').value = displayLoad;
+        }
+      } else {
+        document.getElementById('modal-ex-title').textContent = 'Nuovo esercizio';
+        groupSel.value = 0;
+        onGroupChange();
+        eqSel.value = 1;
+        document.getElementById('form-sets').value = 3;
+        document.getElementById('form-reps').value = 10;
+        document.getElementById('form-load').value = state.settings.unitSystem === 'imperial' ? 45 : 20;
+      }
+
+      const modal = document.getElementById('exercise-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function onGroupChange() {
+      const gIdx = parseInt(document.getElementById('form-group').value, 10) || 0;
+      const grp = TAXONOMY[gIdx];
+      const exSel = document.getElementById('form-exercise');
+      exSel.innerHTML = grp.exercises.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+
+      const isImp = state.settings.unitSystem === 'imperial';
+      document.getElementById('label-reps-mins').textContent = grp.isCardio ? 'Minuti' : 'Ripetizioni';
+      document.getElementById('label-load').textContent = grp.isCardio
+        ? isImp ? 'Liv / mph' : 'Liv / km/h'
+        : isImp ? 'Peso (lb)' : 'Peso (kg)';
+
+      if (grp.isCardio && !editingExerciseId) {
+        document.getElementById('form-equipment').value = 5;
+        document.getElementById('form-sets').value = 1;
+        document.getElementById('form-reps').value = 20;
+        document.getElementById('form-load').value = isImp ? 5 : 8;
+      }
+    }
+
+    function onExerciseChange() {}
+
+    function closeExerciseModal() {
+      const modal = document.getElementById('exercise-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingExerciseId = null;
+    }
+
+    function saveExerciseForm() {
+      const g = parseInt(document.getElementById('form-group').value, 10) || 0;
+      const e = parseInt(document.getElementById('form-exercise').value, 10) || 0;
+      const eq = parseInt(document.getElementById('form-equipment').value, 10) || 0;
+      const s = Math.max(1, Math.min(15, parseInt(document.getElementById('form-sets').value, 10) || 3));
+      const r = Math.max(1, Math.min(63, parseInt(document.getElementById('form-reps').value, 10) || 10));
+      const rawLoad = Math.max(0, parseFloat(document.getElementById('form-load').value) || 0);
+
+      const isCardio = TAXONOMY[g]?.isCardio;
+      const metricLoad =
+        state.settings.unitSystem === 'imperial'
+          ? Math.round(isCardio ? rawLoad / 0.621371 : rawLoad / 2.20462)
+          : Math.round(rawLoad);
+      const l = Math.min(255, metricLoad);
+
+      const list = state.plans[String(state.activeWeek)];
+      if (editingExerciseId) {
+        const idx = list.findIndex((item) => item.id === editingExerciseId);
+        if (idx !== -1) {
+          list[idx] = { ...list[idx], g, e, eq, s, r, l };
+        }
+      } else {
+        list.push({
+          id: 'ex_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          d: state.activeDay,
+          g,
+          e,
+          eq,
+          s,
+          r,
+          l,
+          done: false
+        });
+      }
+
+      saveState();
+      closeExerciseModal();
+      renderPlanView();
+    }
+
+    // ==================== CONFERMA ELIMINAZIONE ====================
+    function askDeleteExercise(id) {
+      deletingExerciseId = id;
+      const list = state.plans[String(state.activeWeek)] || [];
+      const ex = list.find((item) => item.id === id);
+      if (!ex) return;
+
+      const name = TAXONOMY[ex.g]?.exercises[ex.e] || 'questo esercizio';
+      document.getElementById('delete-modal-desc').textContent = `Vuoi eliminare "${name}" dalla scheda?`;
+      const warn = document.getElementById('delete-completed-warning');
+      if (ex.done) warn.classList.remove('hidden');
+      else warn.classList.add('hidden');
+
+      const modal = document.getElementById('delete-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      deletingExerciseId = null;
+      const modal = document.getElementById('delete-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDeleteExercise() {
+      if (!deletingExerciseId) return;
+      const key = String(state.activeWeek);
+      state.plans[key] = (state.plans[key] || []).filter((item) => item.id !== deletingExerciseId);
+      saveState();
+      closeDeleteModal();
+      renderPlanView();
+      showToast('Esercizio eliminato');
+    }
+
+    // ==================== STATISTICHE & GRAFICI ====================
+    function setChartRange(days) {
+      state.chartRange = days;
+      renderStatsView();
+    }
+
+    function toggleWeightInput() {
+      const box = document.getElementById('weight-input-box');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        const todayISO = getDateISO(0);
+        const entry = state.history.find((h) => h.date === todayISO);
+        const input = document.getElementById('today-weight-input');
+        document.getElementById('weight-unit-badge').textContent =
+          state.settings.unitSystem === 'imperial' ? 'lb' : 'kg';
+
+        if (entry && entry.weight !== null) {
+          input.value =
+            state.settings.unitSystem === 'imperial'
+              ? (entry.weight * 2.20462).toFixed(1)
+              : entry.weight.toFixed(1);
+        }
+        input.focus();
+      }
+    }
+
+    function saveTodayWeight() {
+      const val = parseFloat(document.getElementById('today-weight-input').value);
+      if (isNaN(val) || val <= 0) return;
+
+      const weightKg =
+        state.settings.unitSystem === 'imperial' ? val / 2.20462 : val;
+      const roundedKg = Math.round(weightKg * 10) / 10;
+
+      const todayISO = getDateISO(0);
+      let entry = state.history.find((h) => h.date === todayISO);
+      if (!entry) {
+        state.history.push({ date: todayISO, kcal: getDayCalories(0, getTodayMondayIndex()), weight: roundedKg });
+      } else {
+        entry.weight = roundedKg;
+      }
+
+      saveState();
+      document.getElementById('weight-input-box').classList.add('hidden');
+      renderStatsView();
+      showToast('Peso salvato');
+    }
+
+    function renderStatsView() {
+      syncTodayCaloriesToHistory();
+
+      [7, 14, 30].forEach((r) => {
+        const btn = document.getElementById(`range-btn-${r}`);
+        if (r === state.chartRange) {
+          btn.style.backgroundColor = 'var(--bg-surface)';
+          btn.style.color = 'var(--text-main)';
+        } else {
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = 'var(--text-muted)';
+        }
+      });
+
+      // Costruisci finestra ultimi N giorni
+      const labels = [];
+      const kcalValues = [];
+      const barColors = [];
+      const weightValues = [];
+      const todayISO = getDateISO(0);
+
+      for (let i = state.chartRange - 1; i >= 0; i--) {
+        const iso = getDateISO(-i);
+        const parts = iso.split('-');
+        labels.push(`${parts[2]}/${parts[1]}`);
+
+        const found = state.history.find((h) => h.date === iso);
+        const k = found ? found.kcal || 0 : 0;
+        kcalValues.push(k);
+
+        if (iso === todayISO) {
+          barColors.push('#C86D44');
+        } else if (k > 0) {
+          barColors.push(state.settings.theme === 'dark' ? '#4E9A7E' : '#265947');
+        } else {
+          barColors.push(state.settings.theme === 'dark' ? '#2A2E2B' : '#DFDBD0');
+        }
+
+        if (found && found.weight !== null && found.weight !== undefined) {
+          const wDisplay =
+            state.settings.unitSystem === 'imperial'
+              ? Number((found.weight * 2.20462).toFixed(1))
+              : found.weight;
+          weightValues.push(wDisplay);
+        } else {
+          weightValues.push(null);
+        }
+      }
+
+      // Sommario calorie
+      const activeDays = kcalValues.filter((v) => v > 0);
+      const avgKcal = activeDays.length
+        ? Math.round(activeDays.reduce((a, b) => a + b, 0) / activeDays.length)
+        : 0;
+      document.getElementById('stat-kcal-summary').textContent =
+        `${avgKcal} kcal/media · ${activeDays.length} gg attivi`;
+
+      // Pulsante peso odierno dinamico
+      const todayEntry = state.history.find((h) => h.date === todayISO);
+      const weightBtn = document.getElementById('btn-log-today-weight');
+      if (todayEntry && todayEntry.weight !== null && todayEntry.weight !== undefined) {
+        weightBtn.textContent = `Modifica peso odierno (${formatWeight(todayEntry.weight)})`;
+      } else {
+        weightBtn.textContent = 'Registra peso oggi';
+      }
+
+      // Sommario ultimo peso
+      const validWeights = [...state.history].reverse().find((h) => h.weight !== null && h.weight !== undefined);
+      document.getElementById('stat-weight-summary').textContent = validWeights
+        ? formatWeight(validWeights.weight)
+        : 'Nessuna pesata';
+
+      const gridColor = state.settings.theme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+      const tickColor = state.settings.theme === 'dark' ? '#9FA59F' : '#656C66';
+
+      // Grafico Calorie
+      if (caloriesChartInstance) caloriesChartInstance.destroy();
+      caloriesChartInstance = new Chart(document.getElementById('caloriesChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              data: kcalValues,
+              backgroundColor: barColors,
+              borderRadius: 6,
+              maxBarThickness: 18
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 }, maxTicksLimit: 7 } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 } }, beginAtZero: true }
+          }
+        }
+      });
+
+      // Grafico Peso
+      if (weightChartInstance) weightChartInstance.destroy();
+      weightChartInstance = new Chart(document.getElementById('weightChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              data: weightValues,
+              borderColor: state.settings.theme === 'dark' ? '#4E9A7E' : '#265947',
+              backgroundColor: 'rgba(38, 89, 71, 0.12)',
+              borderWidth: 2.5,
+              tension: 0.3,
+              spanGaps: true,
+              pointRadius: 3.5,
+              pointBackgroundColor: '#C86D44'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 }, maxTicksLimit: 7 } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    // ==================== CONDIVISIONE & QR ====================
+    function renderShareView() {
+      const names = { '-1': 'Settimana Scorsa', '0': 'Settimana Corrente', '1': 'Prossima Settimana' };
+      document.getElementById('share-week-label').textContent = `Condividi ${names[String(state.activeWeek)]}`;
+
+      const code = encodePlan(state.plans[String(state.activeWeek)] || []);
+      const shareUrl = `${window.location.origin}${window.location.pathname}#plan=${code}`;
+
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: shareUrl,
+        width: 190,
+        height: 190,
+        colorDark: '#1F2421',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function copyShareText(mode) {
+      const code = encodePlan(state.plans[String(state.activeWeek)] || []);
+      const text =
+        mode === 'link'
+          ? `${window.location.origin}${window.location.pathname}#plan=${code}`
+          : code;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(mode === 'link' ? 'Link copiato!' : 'Codice copiato!');
+      });
+    }
+
+    function importPlanFromInput() {
+      const raw = document.getElementById('import-code-input').value;
+      const targetWeek = document.getElementById('import-target-week').value;
+      const decoded = decodePlan(raw);
+      if (!decoded || decoded.length === 0) {
+        showToast('Codice o link non valido');
         return;
       }
+      state.plans[targetWeek] = decoded;
+      state.activeWeek = parseInt(targetWeek, 10);
+      saveState();
+      document.getElementById('import-code-input').value = '';
+      switchTab('plan');
+      showToast('Scheda importata!');
+    }
 
-      const roundedWeight = Math.round(parsedWeight * 10) / 10;
-      const generatedPlan = generatePersonalizedPlan(
-        onboardingState.sex,
-        onboardingState.age,
-        roundedWeight,
-        onboardingState.templateId
-      );
-
-      // Imposta la nuova scheda nella Settimana Corrente
-      weeksData[1] = generatedPlan;
-
-      // Salva il primo peso reale nello storico odierno
-      const todayISO = toLocalISODate(new Date());
-      let todayEntry = historyLog.find(h => h.date === todayISO);
-      if (todayEntry) {
-        todayEntry.weight = roundedWeight;
+    // ==================== IMPOSTAZIONI ====================
+    function applyVisualPreferences() {
+      const html = document.documentElement;
+      if (state.settings.theme === 'dark') {
+        html.classList.add('dark');
+        document.getElementById('meta-theme-color').setAttribute('content', '#151716');
       } else {
-        historyLog.push({ date: todayISO, kcal: 0, weight: roundedWeight });
-        historyLog.sort((a, b) => a.date.localeCompare(b.date));
+        html.classList.remove('dark');
+        document.getElementById('meta-theme-color').setAttribute('content', '#265947');
       }
 
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
-        sex: onboardingState.sex,
-        age: onboardingState.age,
-        templateId: onboardingState.templateId,
-        createdAt: todayISO
-      }));
+      html.classList.remove('font-sm', 'font-md', 'font-lg');
+      html.classList.add(`font-${state.settings.fontSize || 'md'}`);
+    }
 
-      selectedWeek = 1;
-      selectedDay = getTodayDayIndex();
+    function openSettings() {
+      updateSettingsUI();
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
 
-      document.getElementById('onboarding-modal').classList.add('hidden');
+    function closeSettings() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateSettingsUI() {
+      const isDark = state.settings.theme === 'dark';
+      document.getElementById('theme-status-label').textContent = isDark
+        ? 'Modalità scura attiva'
+        : 'Modalità chiara attiva';
+      document.getElementById('theme-toggle-icon').textContent = isDark ? '☀️' : '🌙';
+
+      ['sm', 'md', 'lg'].forEach((sz) => {
+        const btn = document.getElementById(`font-btn-${sz}`);
+        const active = state.settings.fontSize === sz;
+        btn.style.backgroundColor = active ? 'var(--accent-soft)' : 'var(--bg-surface)';
+        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border-color)';
+        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-main)';
+      });
+
+      ['metric', 'imperial'].forEach((u) => {
+        const btn = document.getElementById(`unit-btn-${u}`);
+        const active = state.settings.unitSystem === u;
+        btn.style.backgroundColor = active ? 'var(--accent-soft)' : 'var(--bg-surface)';
+        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border-color)';
+        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-main)';
+      });
+    }
+
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      applyVisualPreferences();
+      updateSettingsUI();
+      saveState();
+      if (state.activeTab === 'stats') renderStatsView();
+    }
+
+    function setFontSize(sz) {
+      state.settings.fontSize = sz;
+      applyVisualPreferences();
+      updateSettingsUI();
+      saveState();
+    }
+
+    function setUnitSystem(unit) {
+      state.settings.unitSystem = unit;
+      updateSettingsUI();
+      saveState();
       renderAll();
-      switchTab('scheda');
-      showToast('Scheda creata e peso iniziale registrato!');
-    }
-
-    /**
-     * ============================================================================
-     * 8. IMPOSTAZIONI (INGRANAGGIO) & BACKUP JSON LOCALE
-     * ============================================================================
-     */
-    function openSettingsModal() {
-      document.getElementById('settings-modal').classList.remove('hidden');
-    }
-
-    function closeSettingsModal() {
-      document.getElementById('settings-modal').classList.add('hidden');
-    }
-
-    function reopenOnboardingFromSettings() {
-      closeSettingsModal();
-      openOnboardingModal(true);
     }
 
     function exportBackupJSON() {
-      const backup = {
-        app: 'BitFit',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        weeks: weeksData,
-        history: historyLog
-      };
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `bitfit-backup-${toLocalISODate(new Date())}.json`;
-      document.body.appendChild(a);
+      a.download = `bitfit-backup-${getDateISO(0)}.json`;
       a.click();
-      document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Backup JSON esportato');
+      showToast('Backup esportato');
     }
 
     function importBackupJSON(event) {
-      const file = event.target.files && event.target.files[0];
+      const file = event.target.files?.[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const parsed = JSON.parse(e.target.result);
-          if (!parsed || !Array.isArray(parsed.weeks) || parsed.weeks.length !== 3) {
-            throw new Error('File backup non valido');
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.plans) {
+            state = { ...state, ...imported, initialized: true };
+            applyVisualPreferences();
+            saveState();
+            closeSettings();
+            renderAll();
+            showToast('Backup ripristinato!');
+          } else {
+            showToast('File di backup non valido');
           }
-          weeksData = parsed.weeks;
-          if (Array.isArray(parsed.history)) {
-            historyLog = parsed.history;
-            saveHistoryToStorage();
-          }
-          localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ restored: true }));
-          closeSettingsModal();
-          renderAll();
-          showToast('Backup ripristinato con successo!');
-        } catch {
-          showToast('File JSON non valido', true);
-        } finally {
-          event.target.value = '';
+        } catch (err) {
+          showToast('Errore nella lettura del file');
         }
       };
       reader.readAsText(file);
     }
 
-    function resetAllAppData() {
-      localStorage.removeItem(WEEKS_STORAGE_KEY);
-      localStorage.removeItem(HISTORY_STORAGE_KEY);
-      localStorage.removeItem(PROFILE_STORAGE_KEY);
-      weeksData = [[], [], []];
-      historyLog = [];
-      try {
-        history.replaceState(null, '', window.location.pathname);
-      } catch {}
-      closeSettingsModal();
-      renderAll();
-      openOnboardingModal(false);
-      showToast('Dati azzerati');
+    function resetAllData() {
+      if (!confirm('Vuoi davvero azzerare tutti i dati salvati sul dispositivo?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      window.location.reload();
     }
 
-    /**
-     * ============================================================================
-     * 9. NAVIGAZIONE SETTIMANE & COPIA NELLA PROSSIMA
-     * ============================================================================
-     */
-    function selectWeek(weekIdx) {
-      selectedWeek = weekIdx;
-      selectedDay = weekIdx === 1 ? getTodayDayIndex() : 0;
-      renderAll();
-    }
-
-    function renderWeekSelector() {
-      [0, 1, 2].forEach(idx => {
-        const btn = document.getElementById('week-btn-' + idx);
-        if (idx === selectedWeek) {
-          btn.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
+    // ==================== NAVIGAZIONE & INIT ====================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['plan', 'stats', 'share'].forEach((t) => {
+        const view = document.getElementById(`view-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          view.classList.remove('hidden');
+          nav.style.color = 'var(--accent)';
         } else {
-          btn.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+          view.classList.add('hidden');
+          nav.style.color = 'var(--text-muted)';
         }
       });
 
-      const currentList = weeksData[selectedWeek];
-      const doneCount = currentList.filter(e => e.done).length;
-      document.getElementById('week-progress-text').textContent = `${doneCount}/${currentList.length}`;
-
-      const copyBtn = document.getElementById('btn-copy-next-week');
-      if (selectedWeek < 2 && currentList.length > 0) {
-        copyBtn.classList.remove('hidden');
-      } else {
-        copyBtn.classList.add('hidden');
-      }
+      if (tab === 'plan') renderPlanView();
+      if (tab === 'stats') renderStatsView();
+      if (tab === 'share') renderShareView();
     }
 
-    function copyToNextWeek() {
-      if (selectedWeek >= 2) return;
-      const source = weeksData[selectedWeek];
-      if (source.length === 0) {
-        showToast('Nessun esercizio da copiare', true);
-        return;
-      }
-
-      const targetIdx = selectedWeek + 1;
-      weeksData[targetIdx] = source.map(ex => ({ ...ex, done: false }));
-      selectedWeek = targetIdx;
-      renderAll();
-      showToast(`Scheda copiata in ${WEEK_LABELS[targetIdx]}!`);
+    function renderAll() {
+      switchTab(state.activeTab);
     }
 
-    /**
-     * ============================================================================
-     * 10. BARRA 7 GIORNI, SEGNALAZIONE "!" ROSSO & LISTA ESERCIZI
-     * ============================================================================
-     */
-    function isDayPastAndIncomplete(weekIdx, dayIdx) {
-      const dayExercises = weeksData[weekIdx].filter(e => e.day === dayIdx);
-      if (dayExercises.length === 0) return false;
-      const hasIncomplete = dayExercises.some(e => !e.done);
-      if (!hasIncomplete) return false;
-
-      if (weekIdx === 0) return true;
-      if (weekIdx === 1 && dayIdx < getTodayDayIndex()) return true;
-      return false;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
     }
 
-    function isExerciseInPastDay(weekIdx, dayIdx) {
-      if (weekIdx === 0) return true;
-      if (weekIdx === 1 && dayIdx < getTodayDayIndex()) return true;
-      return false;
-    }
-
-    function selectDay(dayIdx) {
-      selectedDay = dayIdx;
-      renderDayFilters();
-      renderExerciseList();
-    }
-
-    function renderDayFilters() {
-      const container = document.getElementById('day-filters');
-      const weekPlan = weeksData[selectedWeek];
-      const todayIdx = getTodayDayIndex();
-
-      container.innerHTML = DAYS.map((d, idx) => {
-        const dayExercises = weekPlan.filter(e => e.day === idx);
-        const hasExercises = dayExercises.length > 0;
-        const allDone = hasExercises && dayExercises.every(e => e.done);
-        const pastIncomplete = isDayPastAndIncomplete(selectedWeek, idx);
-        const isSelected = selectedDay === idx;
-        const isToday = selectedWeek === 1 && idx === todayIdx;
-
-        let dotHtml = '<span class="w-1.5 h-1.5 rounded-full bg-transparent mt-1"></span>';
-        if (allDone) {
-          dotHtml = `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-emerald-500'} mt-1"></span>`;
-        } else if (hasExercises) {
-          dotHtml = `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-indigo-500'} mt-1"></span>`;
-        }
-
-        const alertHtml = pastIncomplete
-          ? `<span class="font-black text-rose-500 ml-0.5">!</span>`
-          : '';
-
-        const ringClass = isToday && !isSelected ? 'ring-1 ring-emerald-500/60' : '';
-
-        return `
-          <button onclick="selectDay(${idx})"
-            class="flex flex-col items-center justify-center py-2 rounded-xl text-xs font-bold transition ${ringClass} ${
-              isSelected
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:text-slate-950 dark:hover:text-white'
-            }">
-            <span class="tracking-tight">${d.short}${alertHtml}</span>
-            ${dotHtml}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function renderExerciseList() {
-      const weekPlan = weeksData[selectedWeek];
-      const dayItems = weekPlan
-        .map((item, idx) => ({ ...item, originalIndex: idx }))
-        .filter(item => item.day === selectedDay);
-
-      const pastIncomplete = isDayPastAndIncomplete(selectedWeek, selectedDay);
-
-      document.getElementById('selected-day-title').textContent = DAYS[selectedDay].full;
-      document.getElementById('selected-day-badge').classList.toggle('hidden', !pastIncomplete);
-
-      const totalDayKcal = dayItems
-        .filter(e => e.done)
-        .reduce((sum, e) => sum + estimateExerciseCalories(e), 0);
-
-      document.getElementById('selected-day-subtitle').textContent =
-        dayItems.length === 0
-          ? 'Riposo'
-          : `${dayItems.filter(e => e.done).length}/${dayItems.length} · ${totalDayKcal} kcal`;
-
-      const listEl = document.getElementById('exercise-list');
-
-      if (dayItems.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/80 rounded-3xl p-8 text-center space-y-2.5">
-            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Giorno di riposo</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-[250px] mx-auto leading-relaxed">
-              Nessun esercizio in programma per ${DAYS[selectedDay].full.toLowerCase()}. Recupera le energie o aggiungi una sessione.
-            </p>
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = dayItems.map(ex => {
-        const catObj = TAXONOMY[ex.cat];
-        const exName = catObj.exercises[ex.exId];
-        const equipName = EQUIPMENT[ex.equip];
-        const cardio = isCardioMode(ex.cat, ex.equip);
-        const kcal = estimateExerciseCalories(ex);
-        const canMoveToToday = !ex.done && isExerciseInPastDay(selectedWeek, ex.day);
-
-        let paramsText = '';
-        if (cardio) {
-          const levelText = ex.weight > 0 ? ` · Liv. ${ex.weight}` : '';
-          paramsText = `${ex.sets} × ${ex.reps} min${levelText}`;
-        } else {
-          const weightText = ex.weight === 0 ? 'Corpo libero' : `${ex.weight} kg`;
-          paramsText = `${ex.sets} × ${ex.reps} rip · ${weightText}`;
-        }
-
-        const moveToTodayBtn = canMoveToToday
-          ? `<button onclick="moveExerciseToToday(${ex.originalIndex})" class="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 active:scale-95 transition">
-               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-               <span>Sposta a oggi</span>
-             </button>`
-          : '';
-
-        return `
-          <div class="bg-white dark:bg-slate-900 border ${ex.done ? 'border-emerald-500/40 opacity-85' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3.5 transition flex items-start gap-3 shadow-sm dark:shadow-none">
-            <!-- Spunta Grande di Completamento -->
-            <button onclick="toggleExerciseDone(${ex.originalIndex})" aria-label="Segna completato"
-              class="shrink-0 w-10 h-10 mt-0.5 rounded-xl border-2 flex items-center justify-center transition active:scale-90 ${
-                ex.done
-                  ? 'bg-emerald-500 border-emerald-500 text-slate-950 shadow-sm shadow-emerald-500/30'
-                  : 'border-slate-300 dark:border-slate-600 hover:border-emerald-500 bg-slate-50 dark:bg-slate-950 text-transparent'
-              }">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-            </button>
-
-            <!-- Dettagli Esercizio -->
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border ${catObj.badge}">${catObj.name}</span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">· ${equipName}</span>
-              </div>
-              <h3 class="text-sm sm:text-base font-bold mt-1 truncate ${ex.done ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">
-                ${exName}
-              </h3>
-              <div class="flex items-center gap-2 mt-0.5">
-                <span class="text-xs font-semibold ${ex.done ? 'text-slate-400 dark:text-slate-500' : 'text-emerald-600 dark:text-emerald-400'}">${paramsText}</span>
-                <span class="text-[11px] text-slate-400 dark:text-slate-500">· ~${kcal} kcal</span>
-              </div>
-              ${moveToTodayBtn}
-            </div>
-
-            <!-- Azioni Rapide: Modifica & Elimina -->
-            <div class="flex flex-col gap-1 shrink-0">
-              <button onclick="openExerciseModal(${ex.originalIndex})" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition" title="Modifica">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-              </button>
-              <button onclick="deleteExercise(${ex.originalIndex})" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 hover:bg-rose-500/15 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition" title="Elimina">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function toggleExerciseDone(idx) {
-      const ex = weeksData[selectedWeek][idx];
-      ex.done = !ex.done;
-      renderAll();
-    }
-
-    function moveExerciseToToday(idx) {
-      const sourceWeek = weeksData[selectedWeek];
-      const ex = sourceWeek[idx];
-      if (!ex) return;
-
-      const todayIdx = getTodayDayIndex();
-      sourceWeek.splice(idx, 1);
-
-      const movedExercise = {
-        ...ex,
-        day: todayIdx,
-        done: false
-      };
-
-      weeksData[1].push(movedExercise);
-      weeksData[1].sort((a, b) => a.day - b.day);
-
-      selectedWeek = 1;
-      selectedDay = todayIdx;
-      renderAll();
-      showToast(`Spostato a oggi (${DAYS[todayIdx].full})`);
-    }
-
-    function deleteExercise(idx) {
-      const ex = weeksData[selectedWeek][idx];
-      if (!ex) return;
-
-      pendingDeleteIndex = idx;
-      const exName = TAXONOMY[ex.cat].exercises[ex.exId];
-      document.getElementById('delete-modal-desc').textContent =
-        `Vuoi davvero eliminare "${exName}" da ${DAYS[ex.day].full}?`;
-
-      const doneWarning = document.getElementById('delete-modal-done-warning');
-      doneWarning.classList.toggle('hidden', !ex.done);
-
-      document.getElementById('delete-confirm-modal').classList.remove('hidden');
-    }
-
-    function closeDeleteModal() {
-      pendingDeleteIndex = null;
-      document.getElementById('delete-confirm-modal').classList.add('hidden');
-    }
-
-    function confirmDeleteExercise() {
-      if (pendingDeleteIndex === null) return;
-      weeksData[selectedWeek].splice(pendingDeleteIndex, 1);
-      pendingDeleteIndex = null;
-      document.getElementById('delete-confirm-modal').classList.add('hidden');
-      renderAll();
-      showToast('Esercizio eliminato');
-    }
-
-    /**
-     * ============================================================================
-     * 11. MODAL AGGIUNGI / MODIFICA ESERCIZIO CON MENU A CASCATA
-     * ============================================================================
-     */
-    function initModalDropdowns() {
-      const catSelect = document.getElementById('modal-category');
-      catSelect.innerHTML = TAXONOMY.map((c, idx) => `<option value="${idx}">${c.name}</option>`).join('');
-
-      const eqSelect = document.getElementById('modal-equipment');
-      eqSelect.innerHTML = EQUIPMENT.map((eq, idx) => `<option value="${idx}">${eq}</option>`).join('');
-    }
-
-    function onCategoryChange(preselectExId = 0) {
-      const catIdx = parseInt(document.getElementById('modal-category').value, 10);
-      const exSelect = document.getElementById('modal-exercise');
-      const exercises = TAXONOMY[catIdx].exercises;
-
-      exSelect.innerHTML = exercises.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
-      exSelect.value = preselectExId < exercises.length ? preselectExId : 0;
-
-      if (catIdx === 6 && document.getElementById('modal-equipment').value === '0') {
-        document.getElementById('modal-equipment').value = '4';
-      }
-      onExerciseOrEquipChange();
-    }
-
-    function onExerciseOrEquipChange() {
-      const catIdx = parseInt(document.getElementById('modal-category').value, 10);
-      const equipIdx = parseInt(document.getElementById('modal-equipment').value, 10);
-      const cardio = isCardioMode(catIdx, equipIdx);
-
-      document.getElementById('label-reps').textContent = cardio ? 'Minuti' : 'Ripetizioni';
-      document.getElementById('label-weight').textContent = cardio ? 'Livello' : 'Peso (kg)';
-    }
-
-    function renderModalDaySelector() {
-      const container = document.getElementById('modal-day-selector');
-      container.innerHTML = DAYS.map((d, idx) => `
-        <button type="button" onclick="selectModalDay(${idx})"
-          class="py-2 rounded-xl text-xs font-bold transition ${
-            modalState.day === idx
-              ? 'bg-emerald-500 text-slate-950'
-              : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white'
-          }">
-          ${d.label}
-        </button>
-      `).join('');
-    }
-
-    function selectModalDay(idx) {
-      modalState.day = idx;
-      renderModalDaySelector();
-    }
-
-    function stepVal(field, delta, min, max) {
-      if (field === 'weight') {
-        const cur = parseInt(document.getElementById('input-weight').value || '0', 10);
-        const next = Math.max(min, Math.min(max, cur + delta));
-        modalState.weight = next;
-        document.getElementById('input-weight').value = next;
-      } else {
-        modalState[field] = Math.max(min, Math.min(max, modalState[field] + delta));
-        document.getElementById('val-' + field).textContent = modalState[field];
-      }
-    }
-
-    function syncWeightInput() {
-      const val = parseInt(document.getElementById('input-weight').value || '0', 10);
-      modalState.weight = Math.max(0, Math.min(255, isNaN(val) ? 0 : val));
-      document.getElementById('input-weight').value = modalState.weight;
-    }
-
-    function openExerciseModal(index = null) {
-      const weekPlan = weeksData[selectedWeek];
-      if (index === null && weekPlan.length >= MAX_EXERCISES) {
-        showToast('Limite massimo raggiunto per questa settimana', true);
-        return;
-      }
-
-      editingIndex = index;
-      document.getElementById('modal-title').textContent = index !== null ? 'Modifica esercizio' : 'Nuovo esercizio';
-
-      if (index !== null) {
-        const ex = weekPlan[index];
-        modalState = { day: ex.day, sets: ex.sets, reps: ex.reps, weight: ex.weight };
-        document.getElementById('modal-category').value = ex.cat;
-        onCategoryChange(ex.exId);
-        document.getElementById('modal-equipment').value = ex.equip;
-        onExerciseOrEquipChange();
-      } else {
-        modalState = { day: selectedDay, sets: 3, reps: 10, weight: 30 };
-        document.getElementById('modal-category').value = 0;
-        onCategoryChange(0);
-        document.getElementById('modal-equipment').value = 0;
-        onExerciseOrEquipChange();
-      }
-
-      document.getElementById('val-sets').textContent = modalState.sets;
-      document.getElementById('val-reps').textContent = modalState.reps;
-      document.getElementById('input-weight').value = modalState.weight;
-      renderModalDaySelector();
-
-      document.getElementById('exercise-modal').classList.remove('hidden');
-    }
-
-    function closeExerciseModal() {
-      document.getElementById('exercise-modal').classList.add('hidden');
-    }
-
-    function saveExerciseFromModal() {
-      syncWeightInput();
-      const weekPlan = weeksData[selectedWeek];
-      const existingDone = editingIndex !== null ? weekPlan[editingIndex].done : false;
-
-      const newEx = {
-        day: modalState.day,
-        cat: parseInt(document.getElementById('modal-category').value, 10),
-        exId: parseInt(document.getElementById('modal-exercise').value, 10),
-        equip: parseInt(document.getElementById('modal-equipment').value, 10),
-        sets: modalState.sets,
-        reps: modalState.reps,
-        weight: modalState.weight,
-        done: existingDone
-      };
-
-      if (editingIndex !== null) {
-        weekPlan[editingIndex] = newEx;
-        showToast('Esercizio aggiornato');
-      } else {
-        weekPlan.push(newEx);
-        weekPlan.sort((a, b) => a.day - b.day);
-        selectedDay = newEx.day;
-        showToast('Esercizio aggiunto!');
-      }
-
-      closeExerciseModal();
-      renderAll();
-    }
-
-    /**
-     * ============================================================================
-     * 12. CONDIVISIONE QR CODE & IMPORTAZIONE
-     * ============================================================================
-     */
-    function getShareableUrl(encoded) {
-      const baseUrl = window.location.href.split('#')[0];
-      return `${baseUrl}#plan=${encoded}`;
-    }
-
-    function renderQRAndShare(encoded) {
-      document.getElementById('share-week-badge').textContent = `Scheda: ${WEEK_LABELS[selectedWeek]}`;
-      document.getElementById('base64-output').value = encoded;
-
-      const qrContainer = document.getElementById('qrcode-container');
-      qrContainer.innerHTML = '';
-      const shareUrl = getShareableUrl(encoded);
-      const qrPayload = shareUrl.length <= 280 ? shareUrl : encoded;
-
-      try {
-        new QRCode(qrContainer, {
-          text: qrPayload,
-          width: 210,
-          height: 210,
-          colorDark: '#0f172a',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      } catch {
-        qrContainer.innerHTML = `<div class="p-4 text-xs text-slate-800">QR non disponibile</div>`;
-      }
-    }
-
-    function copyShareText(type) {
-      const encoded = encodePlanToBase64(weeksData[selectedWeek]);
-      const textToCopy = type === 'link' ? getShareableUrl(encoded) : encoded;
-
-      const tempInput = document.createElement('textarea');
-      tempInput.value = textToCopy;
-      tempInput.style.position = 'fixed';
-      tempInput.style.opacity = '0';
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        showToast(type === 'link' ? 'Link copiato!' : 'Codice copiato!');
-      } catch {
-        showToast('Impossibile copiare automaticamente', true);
-      }
-      document.body.removeChild(tempInput);
-    }
-
-    function importFromInput() {
-      const raw = document.getElementById('import-input').value;
-      if (!raw.trim()) {
-        showToast('Incolla prima un codice o un link', true);
-        return;
-      }
-      const targetWeek = parseInt(document.getElementById('import-target-week').value, 10);
-      try {
-        const imported = decodeBase64ToPlan(raw);
-        weeksData[targetWeek] = imported;
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ imported: true }));
-        selectedWeek = targetWeek;
-        selectedDay = imported.length > 0 ? imported[0].day : getTodayDayIndex();
-        document.getElementById('import-input').value = '';
-        renderAll();
-        switchTab('scheda');
-        showToast(`Scheda caricata in ${WEEK_LABELS[targetWeek]}!`);
-      } catch (e) {
-        showToast('Codice non valido: ' + e.message, true);
-      }
-    }
-
-    /**
-     * ============================================================================
-     * 13. STATISTICHE & GRAFICI (CHART.JS ADATTIVI A TEMA CHIARO/SCURO)
-     * ============================================================================
-     */
-    function setStatsRange(days) {
-      statsRangeDays = days;
-      [7, 14, 30].forEach(r => {
-        const btn = document.getElementById('range-btn-' + r);
-        if (r === days) {
-          btn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition';
-        } else {
-          btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
-        }
-      });
-      renderStats();
-    }
-
-    function addBodyWeightToday() {
-      const input = document.getElementById('weight-input');
-      const val = parseFloat(input.value);
-      if (isNaN(val) || val < 30 || val > 250) {
-        showToast('Inserisci un peso valido (30-250 kg)', true);
-        return;
-      }
-
-      const roundedWeight = Math.round(val * 10) / 10;
-      const todayISO = toLocalISODate(new Date());
-      let entry = historyLog.find(h => h.date === todayISO);
-
-      if (entry) {
-        entry.weight = roundedWeight;
-      } else {
-        historyLog.push({ date: todayISO, kcal: 0, weight: roundedWeight });
-        historyLog.sort((a, b) => a.date.localeCompare(b.date));
-      }
-
-      input.value = '';
-      saveHistoryToStorage();
-      renderStats();
-      showToast(`Peso di oggi salvato: ${roundedWeight} kg`);
-    }
-
-    function formatShortDateLabel(isoDate) {
-      const [y, m, d] = isoDate.split('-').map(Number);
-      const dateObj = new Date(y, m - 1, d);
-      return dateObj.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
-    }
-
-    function buildContinuousDateWindow(daysCount) {
-      const now = new Date();
-      const result = [];
-      for (let i = daysCount - 1; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-        const iso = toLocalISODate(d);
-        const existing = historyLog.find(h => h.date === iso);
-        result.push(existing ? { ...existing } : { date: iso, kcal: 0, weight: null });
-      }
-      return result;
-    }
-
-    function renderStats() {
-      const todayISO = toLocalISODate(new Date());
-      const slice = buildContinuousDateWindow(statsRangeDays);
-
-      // Metriche Calorie
-      const todayEntry = historyLog.find(h => h.date === todayISO);
-      const todayKcal = todayEntry ? todayEntry.kcal : 0;
-      const totalKcal = slice.reduce((acc, item) => acc + item.kcal, 0);
-      const avgKcal = slice.length > 0 ? Math.round(totalKcal / slice.length) : 0;
-      const activeDaysCount = slice.filter(item => item.kcal > 0).length;
-
-      document.getElementById('stat-today-kcal').textContent = `${todayKcal} kcal`;
-      document.getElementById('stat-avg-kcal').textContent = `${avgKcal} kcal/giorno`;
-      document.getElementById('stat-active-days').textContent = `${activeDaysCount}/${slice.length} gg attivi`;
-
-      // Metriche Peso Corporeo
-      const weightEntries = slice.filter(item => item.weight !== null && item.weight !== undefined);
-      const allWeightEntries = historyLog.filter(item => item.weight !== null && item.weight !== undefined);
-      const latestWeight = allWeightEntries.length > 0 ? allWeightEntries[allWeightEntries.length - 1].weight : null;
-
-      document.getElementById('stat-current-weight').textContent = latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : '--';
-
-      const deltaEl = document.getElementById('stat-weight-delta');
-      if (weightEntries.length >= 2) {
-        const diff = weightEntries[weightEntries.length - 1].weight - weightEntries[0].weight;
-        const sign = diff > 0 ? '+' : '';
-        deltaEl.textContent = `(${sign}${diff.toFixed(1)} kg)`;
-        deltaEl.className = diff <= 0
-          ? 'ml-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400'
-          : 'ml-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400';
-      } else {
-        deltaEl.textContent = '';
-      }
-
-      renderCaloriesChart(slice, todayISO);
-      renderWeightChart(slice);
-    }
-
-    function renderCaloriesChart(slice, todayISO) {
-      const ctx = document.getElementById('calories-chart');
-      if (!ctx) return;
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const tickColor = isDark ? '#64748b' : '#64748b';
-      const gridColor = isDark ? 'rgba(51, 65, 85, 0.35)' : 'rgba(203, 213, 225, 0.6)';
-      const restBarColor = isDark ? '#334155' : '#cbd5e1';
-
-      const labels = slice.map(item => formatShortDateLabel(item.date));
-      const dataValues = slice.map(item => (item.kcal === 0 ? 18 : item.kcal));
-      const barColors = slice.map(item => {
-        if (item.date === todayISO) return '#10b981';
-        if (item.kcal === 0) return restBarColor;
-        return '#6366f1';
-      });
-
-      if (caloriesChartInstance) {
-        caloriesChartInstance.destroy();
-      }
-
-      caloriesChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            data: dataValues,
-            backgroundColor: barColors,
-            borderRadius: 6,
-            borderSkipped: false,
-            barPercentage: statsRangeDays === 30 ? 0.72 : 0.62,
-            categoryPercentage: 0.85
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: { duration: 250 },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              titleColor: '#f8fafc',
-              bodyColor: '#34d399',
-              borderColor: '#334155',
-              borderWidth: 1,
-              padding: 10,
-              displayColors: false,
-              callbacks: {
-                label: (context) => {
-                  const realKcal = slice[context.dataIndex].kcal;
-                  return realKcal === 0 ? 'Giorno di riposo (0 kcal)' : `${realKcal} kcal bruciate`;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { display: false },
-              ticks: {
-                color: tickColor,
-                font: { size: 10, family: 'Inter' },
-                maxTicksLimit: statsRangeDays === 30 ? 6 : 7
-              }
-            },
-            y: {
-              beginAtZero: true,
-              grid: { color: gridColor },
-              border: { display: false },
-              ticks: {
-                color: tickColor,
-                font: { size: 10, family: 'Inter' },
-                maxTicksLimit: 4
-              }
-            }
-          }
-        }
-      });
-    }
-
-    function renderWeightChart(slice) {
-      const ctx = document.getElementById('weight-chart');
-      if (!ctx) return;
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const tickColor = isDark ? '#64748b' : '#64748b';
-      const gridColor = isDark ? 'rgba(51, 65, 85, 0.35)' : 'rgba(203, 213, 225, 0.6)';
-      const pointBorder = isDark ? '#0f172a' : '#ffffff';
-
-      const labels = slice.map(item => formatShortDateLabel(item.date));
-      const weightValues = slice.map(item => item.weight);
-
-      if (weightChartInstance) {
-        weightChartInstance.destroy();
-      }
-
-      weightChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            data: weightValues,
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16, 185, 129, 0.14)',
-            borderWidth: 2.5,
-            tension: 0.35,
-            spanGaps: true,
-            fill: true,
-            pointRadius: statsRangeDays === 30 ? 3.5 : 4.5,
-            pointHoverRadius: 6,
-            pointBackgroundColor: '#10b981',
-            pointBorderColor: pointBorder,
-            pointBorderWidth: 1.5
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: { duration: 250 },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              titleColor: '#f8fafc',
-              bodyColor: '#34d399',
-              borderColor: '#334155',
-              borderWidth: 1,
-              padding: 10,
-              displayColors: false,
-              callbacks: {
-                label: (context) => `${context.parsed.y.toFixed(1)} kg`
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { display: false },
-              ticks: {
-                color: tickColor,
-                font: { size: 10, family: 'Inter' },
-                maxTicksLimit: statsRangeDays === 30 ? 6 : 7
-              }
-            },
-            y: {
-              grid: { color: gridColor },
-              border: { display: false },
-              ticks: {
-                color: tickColor,
-                font: { size: 10, family: 'Inter' },
-                maxTicksLimit: 4,
-                callback: (val) => `${val} kg`
-              }
-            }
-          }
-        }
-      });
-    }
-
-    /**
-     * ============================================================================
-     * 14. NAVIGAZIONE TAB & TOAST
-     * ============================================================================
-     */
-    function switchTab(tabName) {
-      ['scheda', 'stats', 'qr'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
-      });
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabName;
-        btn.classList.toggle('text-emerald-600', active);
-        btn.classList.toggle('dark:text-emerald-400', active);
-        btn.classList.toggle('text-slate-500', !active);
-        btn.classList.toggle('dark:text-slate-400', !active);
-      });
-
-      if (tabName === 'qr') {
-        renderQRAndShare(encodePlanToBase64(weeksData[selectedWeek]));
-      } else if (tabName === 'stats') {
-        renderStats();
-      }
-    }
-
-    let toastTimer = null;
-    function showToast(msg, isError = false) {
-      const toast = document.getElementById('toast');
-      const inner = document.getElementById('toast-inner');
-      const icon = document.getElementById('toast-icon');
-      const text = document.getElementById('toast-msg');
-
-      inner.className = isError
-        ? 'bg-rose-500 text-white font-semibold text-xs px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2'
-        : 'bg-emerald-500 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2';
-      icon.textContent = isError ? '!' : '✓';
-      text.textContent = msg;
-
-      toast.classList.remove('opacity-0', '-translate-y-2');
-      toast.classList.add('opacity-100', 'translate-y-0');
-
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', '-translate-y-2');
-      }, 2500);
+    // Avvio
+    loadState();
+    applyVisualPreferences();
+    renderAll();
+
+    if (!state.initialized) {
+      openOnboarding(false);
     }
   </script>
 </body>
