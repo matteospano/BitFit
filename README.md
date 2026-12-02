@@ -5,7 +5,17 @@
 ## Demo
 
 - **App live:** [matteospano.github.io/BitFit](https://matteospano.github.io/BitFit/)
-- In alternativa, avvia l’app con un server locale (vedi [Esecuzione locale](#esecuzione-locale)).
+- In alternativa, avvia l’app con un server locale:
+
+### Esecuzione locale
+
+Dalla cartella del progetto avvia un server locale:
+
+```bash
+python3 -m http.server 8000
+```
+
+Apri quindi http://localhost:8000. `localhost` è considerato un contesto sicuro dai browser per lo sviluppo e consente di provare il Service Worker.
 
 ## Funzionalità
 
@@ -20,6 +30,8 @@
 - Auto-copia configurabile della settimana successiva, eseguita quando la destinazione è vuota.
 - Conferma prima di eliminare un esercizio, con avviso specifico se era già stato completato.
 - Card degli esercizi in tre colonne: spunta e controlli rapidi del carico, dettagli e note, azioni e stima delle calorie. I controlli e l’azione di spostamento/anticipo sono fruibili anche da mobile.
+
+  > Le calorie sono stime indicative a scopo di monitoraggio personale e non sostituiscono valutazioni mediche o misurazioni strumentali.
 
 ### Statistiche
 
@@ -140,14 +152,3 @@ Le calorie sono stime orientative basate sui dati dell’esercizio (categoria, s
 - Completamento separato delle singole serie.
 - Preset del timer associato a ogni esercizio.
 
-## Esecuzione locale
-
-Dalla cartella del progetto avvia un server locale:
-
-```bash
-python3 -m http.server 8000
-```
-
-Apri quindi http://localhost:8000. `localhost` è considerato un contesto sicuro dai browser per lo sviluppo e consente di provare il Service Worker.
-
-> Le calorie sono stime indicative a scopo di monitoraggio personale e non sostituiscono valutazioni mediche o misurazioni strumentali.
