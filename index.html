@@ -215,7 +215,6 @@
           </button>
         </div>
 
-        <!-- Box inserimento rapido peso oggi -->
         <div id="weight-input-box" class="hidden pt-1">
           <div class="flex items-center gap-2">
             <input type="number" step="0.1" id="today-weight-input" class="app-input flex-1 px-3 py-2 rounded-xl text-sm font-bold" placeholder="Es. 75.4" />
@@ -252,7 +251,6 @@
         </div>
       </div>
 
-      <!-- Importa Scheda -->
       <div class="app-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-extrabold">Importa una scheda</h3>
@@ -271,7 +269,7 @@
 
   </main>
 
-  <!-- BOTTOM NAVIGATION (Scheda, Statistiche, Condividi) -->
+  <!-- BOTTOM NAVIGATION -->
   <nav class="fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-surface) 94%, transparent); border-color: var(--border-color);">
     <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
       <button onclick="switchTab('plan')" id="nav-plan" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-bold transition">
@@ -306,6 +304,12 @@
       </div>
 
       <div class="space-y-3">
+        <!-- Selezione rapida Esercizio Personalizzato -->
+        <div id="custom-ex-picker-wrap" class="hidden">
+          <label class="block text-xs font-bold mb-1" style="color: var(--accent-text);">Esercizio personalizzato (opzionale)</label>
+          <select id="form-custom-select" onchange="onCustomSelectChange()" class="app-input w-full px-3 py-2 rounded-xl text-xs font-bold"></select>
+        </div>
+
         <div>
           <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Gruppo muscolare</label>
           <select id="form-group" onchange="onGroupChange()" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-semibold"></select>
@@ -313,7 +317,7 @@
 
         <div>
           <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Esercizio</label>
-          <select id="form-exercise" onchange="onExerciseChange()" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-semibold"></select>
+          <select id="form-exercise" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-semibold"></select>
         </div>
 
         <div>
@@ -367,7 +371,7 @@
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-extrabold">Impostazioni</h3>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v0.3</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v0.4</span>
         </div>
         <button onclick="closeSettings()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
       </div>
@@ -404,11 +408,44 @@
           </div>
         </div>
 
+        <!-- Shift Settimanale & Auto-copia -->
+        <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+          <div>
+            <p class="text-xs font-extrabold">Auto-copia settimana successiva</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Al nuovo lunedì copia la scheda corrente nella prossima (spunte azzerate)</p>
+          </div>
+          <label class="inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="opt-autocopy-next" onchange="toggleAutoCopyNext(this.checked)" class="w-4 h-4 accent-[#265947]" />
+          </label>
+        </div>
+
+        <!-- Esercizi Personalizzati -->
+        <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+          <div>
+            <p class="text-xs font-extrabold">Esercizi personalizzati</p>
+            <p id="custom-ex-count-label" class="text-[11px]" style="color: var(--text-muted);">Crea attività o esercizi con calorie dedicate</p>
+          </div>
+          <button onclick="openCustomExercisesModal()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold border transition active:scale-95" style="background-color: var(--bg-surface); border-color: var(--border-color); color: var(--accent-text);">
+            Gestisci
+          </button>
+        </div>
+
+        <!-- Esporta Prompt AI -->
+        <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+          <div>
+            <p class="text-xs font-extrabold">Esporta prompt per AI</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Genera un riepilogo con profilo, pesi e schede per chiedere un parere</p>
+          </div>
+          <button onclick="openAiPromptModal()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--warm-accent);">
+            Crea prompt
+          </button>
+        </div>
+
         <!-- D) Backup dati sul dispositivo -->
         <div class="p-3.5 rounded-2xl border space-y-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Backup dati sul dispositivo</p>
-            <p class="text-[11px]" style="color: var(--text-muted);">Esporta o ripristina schede, pesi e calorie in un file JSON</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Esporta o ripristina schede, pesi e calorie in un file JSON (misure oltre 3 mesi compattate per mese solare)</p>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="exportBackupJSON()" class="py-2 px-3 rounded-xl text-xs font-bold border transition active:scale-95" style="background-color: var(--bg-surface); border-color: var(--border-color);">
@@ -446,6 +483,73 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: ESERCIZI PERSONALIZZATI ==================== -->
+  <div id="custom-ex-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Esercizi personalizzati</h3>
+        <button onclick="closeCustomExercisesModal()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-2.5 p-3.5 rounded-2xl border" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Nome attività o esercizio</label>
+          <input type="text" id="custom-name" class="app-input w-full px-3 py-2 rounded-xl text-xs font-semibold" placeholder="Partita di calcetto" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Calorie (kcal)</label>
+            <input type="number" id="custom-kcal" min="1" max="5000" class="app-input w-full px-3 py-2 rounded-xl text-xs font-bold" placeholder="700" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Categoria</label>
+            <select id="custom-type" class="app-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+              <option value="cardio">Attività / Cardio</option>
+              <option value="strength">Forza</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold mb-1" style="color: var(--text-muted);">Serie</label>
+            <input type="number" id="custom-sets" min="1" max="15" value="1" class="app-input w-full px-2 py-2 rounded-xl text-xs font-bold text-center" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold mb-1" style="color: var(--text-muted);">Min / Rip</label>
+            <input type="number" id="custom-reps" min="1" max="63" value="60" class="app-input w-full px-2 py-2 rounded-xl text-xs font-bold text-center" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold mb-1" style="color: var(--text-muted);">Liv / Kg</label>
+            <input type="number" id="custom-load" min="0" max="255" value="0" class="app-input w-full px-2 py-2 rounded-xl text-xs font-bold text-center" />
+          </div>
+        </div>
+
+        <button onclick="addCustomExercise()" class="w-full py-2.5 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--accent);">
+          Salva esercizio custom
+        </button>
+      </div>
+
+      <div id="custom-ex-list" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ESPORTA PROMPT AI ==================== -->
+  <div id="ai-prompt-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Prompt per AI</h3>
+        <button onclick="closeAiPromptModal()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
+      </div>
+      <p class="text-xs" style="color: var(--text-muted);">Copia questo testo e incollalo nella tua chat AI per valutare progressi, esercizi e frequenza.</p>
+      <textarea id="ai-prompt-output" rows="10" readonly class="app-input w-full p-3 rounded-2xl text-xs leading-relaxed font-mono"></textarea>
+      <button onclick="copyAiPrompt()" class="w-full py-3 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--accent);">
+        Copia prompt negli appunti
+      </button>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: SCELTA GUIDATA INIZIALE (ONBOARDING) ==================== -->
   <div id="onboarding-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
     <div class="app-card w-full max-w-lg rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -458,7 +562,6 @@
         <button id="onboarding-close-btn" onclick="closeOnboarding()" class="hidden w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
       </div>
 
-      <!-- Profilo rapido -->
       <div class="grid grid-cols-3 gap-2.5">
         <div>
           <label class="block text-[11px] font-bold mb-1" style="color: var(--text-muted);">Sesso</label>
@@ -481,7 +584,6 @@
         </div>
       </div>
 
-      <!-- 10 Schede Base -->
       <div class="space-y-1.5">
         <label class="block text-xs font-extrabold">Scegli un programma (10 opzioni)</label>
         <div id="template-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1"></div>
@@ -497,11 +599,12 @@
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg opacity-0 pointer-events-none transition-opacity duration-200" style="background-color: #1F2421;"></div>
 
   <script>
-    const APP_VERSION = '0.3';
-    const STORAGE_KEY = 'bitfit_app_v3';
+    const APP_VERSION = '0.4';
+    const STORAGE_KEY = 'bitfit_app_v4';
 
     const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
     const DAYS_FULL = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+    const MONTHS_IT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
     const TAXONOMY = [
       {
@@ -555,7 +658,8 @@
       'Macchina',
       'Cavi',
       'Tapis / Cardio',
-      'Kettlebell'
+      'Kettlebell',
+      'Attività custom'
     ];
 
     const TEMPLATES = [
@@ -721,24 +825,55 @@
       return d.toISOString().slice(0, 10);
     }
 
-    // Calcola la data ISO corrispondente a (weekKey, dayIdx) rispetto alla settimana corrente
+    // Ritorna la data ISO del lunedì della settimana corrente
+    function getCurrentMondayISO() {
+      const mondayOffset = -getTodayMondayIndex();
+      return getDateISO(mondayOffset);
+    }
+
+    function diffWeeksFromISO(pastMondayISO, currentMondayISO) {
+      if (!pastMondayISO) return 0;
+      const a = new Date(pastMondayISO + 'T12:00:00');
+      const b = new Date(currentMondayISO + 'T12:00:00');
+      const diffDays = Math.round((b - a) / (1000 * 60 * 60 * 24));
+      return Math.floor(diffDays / 7);
+    }
+
     function getDateISOForWeekDay(weekKey, dayIdx) {
       const todayIdx = getTodayMondayIndex();
       const diffDays = weekKey * 7 + (dayIdx - todayIdx);
       return getDateISO(diffDays);
     }
 
+    function formatDateLabel(isoDate) {
+      const [y, m, d] = isoDate.split('-');
+      if (d === '15') {
+        const mIdx = Math.max(0, Math.min(11, parseInt(m, 10) - 1));
+        return `15 ${MONTHS_IT[mIdx]}`;
+      }
+      return `${d}/${m}`;
+    }
+
     let state = {
+      version: APP_VERSION,
       initialized: false,
+      weekAnchorMonday: getCurrentMondayISO(),
       activeTab: 'plan',
       activeWeek: 0,
       activeDay: getTodayMondayIndex(),
       chartRange: 14,
+      profile: {
+        sex: 'M',
+        age: 'adult',
+        templateTitle: 'Prima volta in palestra'
+      },
       settings: {
         theme: 'light',
         fontSize: 'md',
-        unitSystem: 'metric'
+        unitSystem: 'metric',
+        autoCopyNextWeek: false
       },
+      customExercises: [],
       plans: {
         '-1': [],
         '0': [],
@@ -760,6 +895,82 @@
       });
     }
 
+    // Shift delle 3 settimane all'arrivo di un nuovo lunedì
+    function applyWeeklyShiftIfNeeded() {
+      const currentMonday = getCurrentMondayISO();
+      if (!state.weekAnchorMonday) {
+        state.weekAnchorMonday = currentMonday;
+        return;
+      }
+
+      const elapsedWeeks = diffWeeksFromISO(state.weekAnchorMonday, currentMonday);
+      if (elapsedWeeks <= 0) return;
+
+      for (let step = 0; step < elapsedWeeks; step++) {
+        // Scarta settimana scorsa (-1), sposta corrente (0) in scorsa (-1), promuove prossima (1) in corrente (0)
+        const nextAsCurrent = (state.plans['1'] || []).map((ex) => ({ ...ex }));
+        state.plans['-1'] = (state.plans['0'] || []).map((ex) => ({ ...ex }));
+        state.plans['0'] = nextAsCurrent;
+
+        if (state.settings.autoCopyNextWeek) {
+          state.plans['1'] = nextAsCurrent.map((ex, idx) => ({
+            ...ex,
+            id: 'ex_' + Date.now() + '_' + step + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+            done: false
+          }));
+        } else {
+          state.plans['1'] = [];
+        }
+      }
+
+      state.weekAnchorMonday = currentMonday;
+    }
+
+    // Compatta misurazioni più vecchie di 3 mesi solari alla media del mese (giorno 15) in fase di scrittura
+    function compactOldMeasurements() {
+      if (!Array.isArray(state.history) || state.history.length === 0) return;
+
+      const now = new Date();
+      // Cutoff mese solare: es. a dicembre (11), 3 mesi solari indietro esclude mesi <= settembre (8)
+      const cutoffDate = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+      const cutoffYM = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, '0')}`;
+
+      const recentEntries = [];
+      const oldByMonth = {};
+
+      for (const entry of state.history) {
+        if (!entry || !entry.date) continue;
+        const ym = entry.date.slice(0, 7);
+        if (ym < cutoffYM) {
+          if (!oldByMonth[ym]) oldByMonth[ym] = [];
+          oldByMonth[ym].push(entry);
+        } else {
+          recentEntries.push(entry);
+        }
+      }
+
+      const compactedEntries = Object.entries(oldByMonth).map(([ym, list]) => {
+        const weights = list
+          .map((e) => e.weight)
+          .filter((w) => w !== null && w !== undefined && !isNaN(w));
+
+        const avgWeight = weights.length
+          ? Math.round((weights.reduce((a, b) => a + Number(b), 0) / weights.length) * 10) / 10
+          : null;
+
+        const totalKcal = list.reduce((acc, e) => acc + (Number(e.kcal) || 0), 0);
+
+        return {
+          date: `${ym}-15`,
+          kcal: Math.round(totalKcal),
+          weight: avgWeight,
+          compacted: true
+        };
+      });
+
+      state.history = [...compactedEntries, ...recentEntries].sort((a, b) => a.date.localeCompare(b.date));
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -768,12 +979,16 @@
           state = {
             ...state,
             ...parsed,
+            profile: { ...state.profile, ...(parsed.profile || {}) },
             settings: { ...state.settings, ...(parsed.settings || {}) },
-            plans: { '-1': [], '0': [], '1': [], ...(parsed.plans || {}) }
+            customExercises: Array.isArray(parsed.customExercises) ? parsed.customExercises : [],
+            plans: { '-1': [], '0': [], '1': [], ...(parsed.plans || {}) },
+            history: Array.isArray(parsed.history) ? parsed.history : []
           };
         }
       } catch (e) {}
 
+      applyWeeklyShiftIfNeeded();
       state.activeDay = getTodayMondayIndex();
       state.activeWeek = 0;
 
@@ -791,9 +1006,7 @@
       }
     }
 
-    // Aggiorna/ricalcola lo storico calorie per un giorno specifico della settimana attiva o corrente
     function updateHistoryCaloriesForWeekDay(weekKey, dayIdx) {
-      // Calcola calorie solo per giorni fino ad oggi (non futuri)
       const todayIdx = getTodayMondayIndex();
       if (weekKey > 0 || (weekKey === 0 && dayIdx > todayIdx)) return;
 
@@ -807,17 +1020,43 @@
       } else {
         entry.kcal = dayKcal;
       }
-      state.history.sort((a, b) => a.date.localeCompare(b.date));
     }
 
     function saveState() {
+      state.version = APP_VERSION;
       updateHistoryCaloriesForWeekDay(0, getTodayMondayIndex());
+      compactOldMeasurements();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
     }
 
-    function estimateExerciseKcal(ex) {
+    function getExerciseDisplayInfo(ex) {
+      if (ex.customId) {
+        const c = state.customExercises.find((item) => item.id === ex.customId);
+        if (c) {
+          return {
+            groupName: c.isCardio ? 'Cardio / Attività' : 'Forza',
+            exerciseName: c.name,
+            equipmentName: EQUIPMENT[ex.eq] || 'Attività custom',
+            isCardio: !!c.isCardio,
+            kcal: Number(c.kcal) || 0
+          };
+        }
+      }
+      const grp = TAXONOMY[ex.g] || TAXONOMY[0];
+      const exerciseName = ex.customName || grp.exercises[ex.e] || 'Esercizio';
+      const kcal = typeof ex.customKcal === 'number' ? ex.customKcal : estimateFormulaKcal(ex);
+      return {
+        groupName: grp.name,
+        exerciseName,
+        equipmentName: EQUIPMENT[ex.eq] || '',
+        isCardio: grp.isCardio,
+        kcal
+      };
+    }
+
+    function estimateFormulaKcal(ex) {
       const group = TAXONOMY[ex.g] || TAXONOMY[0];
       if (group.isCardio) {
         const intensity = 1 + (ex.l || 5) * 0.06;
@@ -826,6 +1065,13 @@
         const loadFactor = 1 + Math.min(ex.l || 0, 150) * 0.005;
         return Math.round(ex.s * ex.r * (group.kcalFactor * 0.35) * loadFactor);
       }
+    }
+
+    function estimateExerciseKcal(ex) {
+      if (typeof ex.customKcal === 'number' && !isNaN(ex.customKcal)) {
+        return Math.round(ex.customKcal);
+      }
+      return estimateFormulaKcal(ex);
     }
 
     function getDayCalories(weekKey, dayIdx) {
@@ -857,6 +1103,7 @@
       return `${val} kg`;
     }
 
+    // ==================== BIT-PACKING 32 BIT + BASE64 URL-SAFE ====================
     function encodePlan(exercises) {
       const count = Math.min(exercises.length, 255);
       const buffer = new Uint8Array(1 + count * 4);
@@ -1015,6 +1262,8 @@
       const weightKg = state.settings.unitSystem === 'imperial' ? rawWeight / 2.20462 : rawWeight;
 
       const tpl = TEMPLATES.find((t) => t.id === selectedTemplateId) || TEMPLATES[0];
+      state.profile = { sex, age, templateTitle: tpl.title };
+      state.weekAnchorMonday = getCurrentMondayISO();
 
       let factor = 1.0;
       if (sex === 'F') factor *= 0.72;
@@ -1041,7 +1290,7 @@
         });
 
       state.plans['0'] = buildPlan();
-      state.plans['1'] = buildPlan();
+      state.plans['1'] = state.settings.autoCopyNextWeek ? buildPlan() : [];
 
       if (!isRegeneratingMode) {
         state.plans['-1'] = [];
@@ -1179,12 +1428,9 @@
 
         listEl.innerHTML = dayExercises
           .map((ex) => {
-            const grp = TAXONOMY[ex.g] || TAXONOMY[0];
-            const exName = grp.exercises[ex.e] || 'Esercizio';
-            const eqName = EQUIPMENT[ex.eq] || '';
-            const unitLabel = grp.isCardio ? `${ex.r} min` : `${ex.r} rip`;
-            const loadLabel = formatLoad(ex.l, grp.isCardio);
-            const kcal = estimateExerciseKcal(ex);
+            const info = getExerciseDisplayInfo(ex);
+            const unitLabel = info.isCardio ? `${ex.r} min` : `${ex.r} rip`;
+            const loadLabel = formatLoad(ex.l, info.isCardio);
 
             const checkControl = futureDay
               ? `<span class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 opacity-35" style="border-color: var(--border-strong); color: var(--text-faint);">·</span>`
@@ -1220,12 +1466,12 @@
 
                   <div class="flex-1 min-w-0" onclick="openExerciseModal('${ex.id}')">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${grp.name}</span>
-                      <span class="text-[11px] font-medium" style="color: var(--text-muted);">${eqName}</span>
+                      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${info.groupName}</span>
+                      <span class="text-[11px] font-medium" style="color: var(--text-muted);">${info.equipmentName}</span>
                     </div>
-                    <p class="text-sm font-extrabold mt-1 ${ex.done && !futureDay ? 'line-through' : ''}">${exName}</p>
+                    <p class="text-sm font-extrabold mt-1 ${ex.done && !futureDay ? 'line-through' : ''}">${info.exerciseName}</p>
                     <p class="text-xs font-semibold mt-0.5" style="color: var(--text-muted);">
-                      ${ex.s} × ${unitLabel} · ${loadLabel} · <span style="color: var(--warm-accent);">~${kcal} kcal</span>
+                      ${ex.s} × ${unitLabel} · ${loadLabel} · <span style="color: var(--warm-accent);">~${info.kcal} kcal</span>
                     </p>
                   </div>
 
@@ -1318,13 +1564,25 @@
       const eqSel = document.getElementById('form-equipment');
       eqSel.innerHTML = EQUIPMENT.map((eq, idx) => `<option value="${idx}">${eq}</option>`).join('');
 
+      const customWrap = document.getElementById('custom-ex-picker-wrap');
+      const customSel = document.getElementById('form-custom-select');
+      if (state.customExercises.length > 0 && !id) {
+        customWrap.classList.remove('hidden');
+        customSel.innerHTML =
+          `<option value="">— Seleziona dal catalogo base —</option>` +
+          state.customExercises.map((c) => `<option value="${c.id}">${c.name} (${c.kcal} kcal)</option>`).join('');
+      } else {
+        customWrap.classList.add('hidden');
+        customSel.value = '';
+      }
+
       if (id) {
         const list = state.plans[String(state.activeWeek)] || [];
         const ex = list.find((item) => item.id === id);
         if (ex) {
           document.getElementById('modal-ex-title').textContent = 'Modifica esercizio';
           groupSel.value = ex.g;
-          onGroupChange();
+          onGroupChange(true);
           document.getElementById('form-exercise').value = ex.e;
           eqSel.value = ex.eq;
           document.getElementById('form-sets').value = ex.s;
@@ -1341,7 +1599,7 @@
       } else {
         document.getElementById('modal-ex-title').textContent = 'Nuovo esercizio';
         groupSel.value = 0;
-        onGroupChange();
+        onGroupChange(false);
         eqSel.value = 1;
         document.getElementById('form-sets').value = 3;
         document.getElementById('form-reps').value = 10;
@@ -1353,7 +1611,21 @@
       modal.classList.add('flex');
     }
 
-    function onGroupChange() {
+    function onCustomSelectChange() {
+      const cId = document.getElementById('form-custom-select').value;
+      if (!cId) return;
+      const c = state.customExercises.find((item) => item.id === cId);
+      if (!c) return;
+
+      document.getElementById('form-group').value = c.isCardio ? 6 : 0;
+      onGroupChange(true);
+      document.getElementById('form-equipment').value = 7;
+      document.getElementById('form-sets').value = c.sets || 1;
+      document.getElementById('form-reps').value = c.repsOrMins || 60;
+      document.getElementById('form-load').value = c.load || 0;
+    }
+
+    function onGroupChange(preserveValues = false) {
       const gIdx = parseInt(document.getElementById('form-group').value, 10) || 0;
       const grp = TAXONOMY[gIdx];
       const exSel = document.getElementById('form-exercise');
@@ -1365,15 +1637,13 @@
         ? isImp ? 'Liv / mph' : 'Liv / km/h'
         : isImp ? 'Peso (lb)' : 'Peso (kg)';
 
-      if (grp.isCardio && !editingExerciseId) {
+      if (grp.isCardio && !preserveValues && !editingExerciseId) {
         document.getElementById('form-equipment').value = 5;
         document.getElementById('form-sets').value = 1;
         document.getElementById('form-reps').value = 20;
         document.getElementById('form-load').value = isImp ? 5 : 8;
       }
     }
-
-    function onExerciseChange() {}
 
     function closeExerciseModal() {
       const modal = document.getElementById('exercise-modal');
@@ -1397,6 +1667,11 @@
           : Math.round(rawLoad);
       const l = Math.min(255, metricLoad);
 
+      const selectedCustomId = document.getElementById('form-custom-select')?.value || null;
+      const customObj = selectedCustomId
+        ? state.customExercises.find((item) => item.id === selectedCustomId)
+        : null;
+
       const weekKey = state.activeWeek;
       const list = state.plans[String(weekKey)];
       let affectedDay = state.activeDay;
@@ -1408,7 +1683,7 @@
           list[idx] = { ...list[idx], g, e, eq, s, r, l };
         }
       } else {
-        list.push({
+        const newItem = {
           id: 'ex_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           d: state.activeDay,
           g,
@@ -1418,7 +1693,13 @@
           r,
           l,
           done: false
-        });
+        };
+        if (customObj) {
+          newItem.customId = customObj.id;
+          newItem.customName = customObj.name;
+          newItem.customKcal = Number(customObj.kcal) || 0;
+        }
+        list.push(newItem);
       }
 
       updateHistoryCaloriesForWeekDay(weekKey, affectedDay);
@@ -1428,6 +1709,145 @@
       if (state.activeTab === 'stats') renderStatsView();
     }
 
+    // ==================== ESERCIZI PERSONALIZZATI ====================
+    function openCustomExercisesModal() {
+      closeSettings();
+      renderCustomExercisesList();
+      const modal = document.getElementById('custom-ex-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCustomExercisesModal() {
+      const modal = document.getElementById('custom-ex-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function addCustomExercise() {
+      const nameInput = document.getElementById('custom-name');
+      const kcalInput = document.getElementById('custom-kcal');
+      const name = (nameInput.value || nameInput.placeholder || '').trim();
+      const kcal = parseInt(kcalInput.value || kcalInput.placeholder || '0', 10);
+      const isCardio = document.getElementById('custom-type').value === 'cardio';
+      const sets = Math.max(1, parseInt(document.getElementById('custom-sets').value, 10) || 1);
+      const repsOrMins = Math.max(1, parseInt(document.getElementById('custom-reps').value, 10) || 30);
+      const load = Math.max(0, parseInt(document.getElementById('custom-load').value, 10) || 0);
+
+      if (!name || isNaN(kcal) || kcal <= 0) {
+        showToast('Inserisci nome e calorie valide');
+        return;
+      }
+
+      state.customExercises.push({
+        id: 'cust_' + Date.now(),
+        name,
+        kcal,
+        isCardio,
+        sets,
+        repsOrMins,
+        load
+      });
+
+      nameInput.value = '';
+      kcalInput.value = '';
+      saveState();
+      renderCustomExercisesList();
+      showToast('Esercizio personalizzato salvato');
+    }
+
+    function deleteCustomExercise(id) {
+      state.customExercises = state.customExercises.filter((c) => c.id !== id);
+      saveState();
+      renderCustomExercisesList();
+    }
+
+    function renderCustomExercisesList() {
+      const el = document.getElementById('custom-ex-list');
+      if (state.customExercises.length === 0) {
+        el.innerHTML = `<p class="text-xs text-center py-3" style="color: var(--text-muted);">Nessun esercizio custom salvato. Esempio: "Partita di calcetto" (700 kcal).</p>`;
+        return;
+      }
+      el.innerHTML = state.customExercises
+        .map(
+          (c) => `
+          <div class="p-3 rounded-2xl border flex items-center justify-between" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+            <div>
+              <p class="text-xs font-extrabold">${c.name}</p>
+              <p class="text-[11px]" style="color: var(--text-muted);">${c.isCardio ? 'Cardio / Attività' : 'Forza'} · <span style="color: var(--warm-accent);">${c.kcal} kcal</span></p>
+            </div>
+            <button onclick="deleteCustomExercise('${c.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg" style="color: var(--danger);">Rimuovi</button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // ==================== EXPORT PROMPT AI ====================
+    function summarizeWeekForPrompt(weekKey) {
+      const list = state.plans[String(weekKey)] || [];
+      if (list.length === 0) return 'Nessun esercizio programmato.';
+      return DAYS_FULL.map((dayName, dIdx) => {
+        const items = list.filter((e) => e.d === dIdx);
+        if (items.length === 0) return `${dayName}: Riposo`;
+        const desc = items
+          .map((ex) => {
+            const info = getExerciseDisplayInfo(ex);
+            const unit = info.isCardio ? `${ex.r} min` : `${ex.r} rip`;
+            const mark = ex.done ? '[fatto]' : '[da fare]';
+            return `${info.exerciseName} (${ex.s}x${unit}, ${formatLoad(ex.l, info.isCardio)}) ${mark}`;
+          })
+          .join(', ');
+        return `${dayName}: ${desc}`;
+      }).join('\n');
+    }
+
+    function openAiPromptModal() {
+      closeSettings();
+      const sexLabel = state.profile?.sex === 'F' ? 'donna' : 'uomo';
+      const ageMap = { young: '18-29 anni', adult: '30-49 anni', senior: '50+ anni' };
+      const ageLabel = ageMap[state.profile?.age] || '30-49 anni';
+      const goalLabel = state.profile?.templateTitle || 'Allenamento generale';
+
+      const weightEntries = state.history
+        .filter((h) => h.weight !== null && h.weight !== undefined)
+        .slice(-8)
+        .map((h) => `${formatDateLabel(h.date)}: ${formatWeight(h.weight)}`);
+
+      const promptText = [
+        `Sono ${sexLabel === 'uomo' ? 'un uomo' : 'una donna'} di ${ageLabel}, il mio obiettivo / programma attuale è: ${goalLabel}.`,
+        ``,
+        `Storico pesi recenti:`,
+        weightEntries.length ? weightEntries.join(' | ') : 'Nessuna pesata registrata',
+        ``,
+        `Schedulazione settimana scorsa:`,
+        summarizeWeekForPrompt(-1),
+        ``,
+        `Schedulazione settimana corrente:`,
+        summarizeWeekForPrompt(0),
+        ``,
+        `Sto procedendo bene? Dovrei modificare esercizi, carichi o frequenza in palestra?`
+      ].join('\n');
+
+      document.getElementById('ai-prompt-output').value = promptText;
+      const modal = document.getElementById('ai-prompt-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAiPromptModal() {
+      const modal = document.getElementById('ai-prompt-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyAiPrompt() {
+      const txt = document.getElementById('ai-prompt-output').value;
+      navigator.clipboard.writeText(txt).then(() => {
+        showToast('Prompt copiato negli appunti!');
+      });
+    }
+
     // ==================== CONFERMA ELIMINAZIONE ====================
     function askDeleteExercise(id) {
       deletingExerciseId = id;
@@ -1435,8 +1855,8 @@
       const ex = list.find((item) => item.id === id);
       if (!ex) return;
 
-      const name = TAXONOMY[ex.g]?.exercises[ex.e] || 'questo esercizio';
-      document.getElementById('delete-modal-desc').textContent = `Vuoi eliminare "${name}" dalla scheda?`;
+      const info = getExerciseDisplayInfo(ex);
+      document.getElementById('delete-modal-desc').textContent = `Vuoi eliminare "${info.exerciseName}" dalla scheda?`;
       const warn = document.getElementById('delete-completed-warning');
       if (ex.done && !isFutureDay(state.activeWeek, ex.d)) warn.classList.remove('hidden');
       else warn.classList.add('hidden');
@@ -1539,8 +1959,7 @@
 
       for (let i = state.chartRange - 1; i >= 0; i--) {
         const iso = getDateISO(-i);
-        const parts = iso.split('-');
-        labels.push(`${parts[2]}/${parts[1]}`);
+        labels.push(formatDateLabel(iso));
 
         const found = state.history.find((h) => h.date === iso);
         const k = found ? found.kcal || 0 : 0;
@@ -1725,6 +2144,12 @@
         : 'Modalità chiara attiva';
       document.getElementById('theme-toggle-icon').textContent = isDark ? '☀️' : '🌙';
 
+      document.getElementById('opt-autocopy-next').checked = !!state.settings.autoCopyNextWeek;
+      document.getElementById('custom-ex-count-label').textContent =
+        state.customExercises.length > 0
+          ? `${state.customExercises.length} salvati · es. "Partita di calcetto"`
+          : 'Crea attività o esercizi con calorie dedicate';
+
       ['sm', 'md', 'lg'].forEach((sz) => {
         const btn = document.getElementById(`font-btn-${sz}`);
         const active = state.settings.fontSize === sz;
@@ -1764,7 +2189,14 @@
       renderAll();
     }
 
+    function toggleAutoCopyNext(checked) {
+      state.settings.autoCopyNextWeek = !!checked;
+      saveState();
+      showToast(checked ? 'Auto-copia attivata' : 'Auto-copia disattivata');
+    }
+
     function exportBackupJSON() {
+      saveState();
       const payload = { ...state, version: APP_VERSION };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1784,7 +2216,17 @@
         try {
           const imported = JSON.parse(e.target.result);
           if (imported && imported.plans) {
-            state = { ...state, ...imported, initialized: true };
+            state = {
+              ...state,
+              ...imported,
+              profile: { ...state.profile, ...(imported.profile || {}) },
+              settings: { ...state.settings, ...(imported.settings || {}) },
+              customExercises: Array.isArray(imported.customExercises) ? imported.customExercises : [],
+              plans: { '-1': [], '0': [], '1': [], ...(imported.plans || {}) },
+              history: Array.isArray(imported.history) ? imported.history : [],
+              initialized: true
+            };
+            applyWeeklyShiftIfNeeded();
             applyVisualPreferences();
             saveState();
             closeSettings();
