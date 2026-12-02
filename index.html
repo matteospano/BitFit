@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="BitFit" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
   <title>BitFit — Scheda Palestra</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,92 +18,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-  <style>
-    :root {
-      --bg-app: #F4F2ED;
-      --bg-surface: #FFFFFF;
-      --bg-subtle: #EAE6DD;
-      --bg-elevated: #FAF9F6;
-      --border-color: #DFDBD0;
-      --border-strong: #CEC8B8;
-      --text-main: #1F2421;
-      --text-muted: #656C66;
-      --text-faint: #929892;
-      --accent: #265947;
-      --accent-hover: #1D4638;
-      --accent-soft: #E3EDE8;
-      --accent-text: #1F4B3B;
-      --warm-accent: #C86D44;
-      --warm-soft: #F8EAE3;
-      --danger: #C83E3B;
-      --danger-soft: #FBEAEA;
-      --shadow-card: 0 2px 10px rgba(31, 36, 33, 0.045);
-    }
-
-    html.dark {
-      --bg-app: #151716;
-      --bg-surface: #1F2220;
-      --bg-subtle: #2A2E2B;
-      --bg-elevated: #252826;
-      --border-color: #323734;
-      --border-strong: #444B47;
-      --text-main: #F1EFEA;
-      --text-muted: #9FA59F;
-      --text-faint: #6D736E;
-      --accent: #4E9A7E;
-      --accent-hover: #5FB092;
-      --accent-soft: rgba(78, 154, 126, 0.16);
-      --accent-text: #7BC4A9;
-      --warm-accent: #E0875E;
-      --warm-soft: rgba(224, 135, 94, 0.16);
-      --danger: #E26360;
-      --danger-soft: rgba(226, 99, 96, 0.16);
-      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
-    }
-
-    html.font-sm { font-size: 14.5px; }
-    html.font-md { font-size: 16px; }
-    html.font-lg { font-size: 17.5px; }
-
-    * {
-      -webkit-tap-highlight-color: transparent;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-app);
-      color: var(--text-main);
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .app-card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow-card);
-    }
-
-    .app-subtle {
-      background-color: var(--bg-subtle);
-    }
-
-    .app-input {
-      background-color: var(--bg-elevated);
-      border: 1px solid var(--border-color);
-      color: var(--text-main);
-    }
-
-    .app-input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    #qrcode img, #qrcode canvas {
-      margin: 0 auto;
-      border-radius: 14px;
-    }
-  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -117,8 +32,7 @@
       </div>
 
       <div class="flex items-center gap-1.5">
-        <!-- Timer recupero minimalista -->
-        <button id="rest-timer-chip" onclick="toggleRestTimer()" oncontextmenu="cycleRestPreset(event)" title="Tap: avvia/pausa · Doppio tap o tasto destro: cambia durata" class="text-xs font-extrabold px-2.5 py-1 rounded-full border transition active:scale-95 tabular-nums" style="background-color: var(--accent-soft); border-color: transparent; color: var(--accent-text);">
+        <button id="rest-timer-chip" onclick="openTimerPopup()" title="Apri timer di recupero" class="text-xs font-extrabold px-2.5 py-1 rounded-full border transition active:scale-95 tabular-nums" style="background-color: var(--accent-soft); border-color: transparent; color: var(--accent-text);">
           ⏱ 90s
         </button>
 
@@ -134,28 +48,45 @@
         </button>
       </div>
     </div>
+  </header>
 
-    <!-- Barra rapida presets timer quando attivo o in pausa -->
-    <div id="rest-timer-bar" class="hidden border-t px-4 py-1.5" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
-      <div class="max-w-lg mx-auto flex items-center justify-between text-[11px] font-bold">
-        <div class="flex items-center gap-1.5">
+  <!-- POPUP SUPERIORE TIMER RECUPERO -->
+  <div id="timer-top-popup" class="fixed top-0 inset-x-0 z-40 hidden border-b shadow-xl backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-surface) 97%, transparent); border-color: var(--border-color);">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-3 flex flex-col justify-between" style="min-height: 190px;">
+      <!-- Riga 1: Recupero + preset + X -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1 flex-wrap text-[11px] font-bold">
           <span style="color: var(--text-muted);">Recupero:</span>
-          <button onclick="selectRestDuration(60)" id="rest-p-60" class="px-2 py-0.5 rounded-lg border">60s</button>
-          <button onclick="selectRestDuration(90)" id="rest-p-90" class="px-2 py-0.5 rounded-lg border">90s</button>
-          <button onclick="selectRestDuration(120)" id="rest-p-120" class="px-2 py-0.5 rounded-lg border">120s</button>
+          <button onclick="selectRestDuration(30)" id="rest-p-30" class="rest-preset-btn px-2 py-0.5 rounded-md border">30s</button>
+          <button onclick="selectRestDuration(60)" id="rest-p-60" class="rest-preset-btn px-2 py-0.5 rounded-md border">60s</button>
+          <button onclick="selectRestDuration(90)" id="rest-p-90" class="rest-preset-btn px-2 py-0.5 rounded-md border">90s</button>
+          <button onclick="selectRestDuration(180)" id="rest-p-180" class="rest-preset-btn px-2 py-0.5 rounded-md border">3min</button>
+          <button onclick="selectRestDuration(300)" id="rest-p-300" class="rest-preset-btn px-2 py-0.5 rounded-md border">5min</button>
         </div>
-        <button onclick="resetRestTimer()" class="text-[11px] font-bold" style="color: var(--text-muted);">Reset</button>
+
+        <button onclick="closeTimerPopup()" aria-label="Chiudi timer" class="w-7 h-7 rounded-full flex items-center justify-center app-subtle text-xs font-extrabold shrink-0">✕</button>
+      </div>
+
+      <!-- Centro: numero gigante cliccabile -->
+      <button type="button" onclick="toggleRestTimer()" class="flex-1 flex items-center justify-center py-2 select-none active:scale-98 transition">
+        <span id="timer-giant-display" class="text-7xl sm:text-8xl font-extrabold tracking-tight tabular-nums leading-none" style="color: var(--accent);">
+          01:30
+        </span>
+      </button>
+
+      <!-- Riga in basso: hint piccolo a sinistra, Reset piccolo a destra -->
+      <div class="flex items-center justify-between text-[11px] font-bold">
+        <span id="timer-status-hint" style="color: var(--text-muted);">Tocca il numero per avviare</span>
+        <button type="button" onclick="resetRestTimer()" class="underline" style="color: var(--text-muted);">Reset</button>
       </div>
     </div>
-  </header>
+  </div>
 
   <!-- MAIN CONTENT -->
   <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-24">
 
-    <!-- ==================== TAB 1: SCHEDA ==================== -->
+    <!-- TAB 1: SCHEDA -->
     <section id="view-plan" class="space-y-4">
-
-      <!-- Selettore Settimana + Copia -->
       <div class="flex items-center justify-between gap-2">
         <div class="inline-flex p-1 rounded-2xl border" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
           <button onclick="setWeek(-1)" id="week-btn--1" class="week-tab px-2.5 py-1.5 rounded-xl text-xs font-bold transition">Scorsa</button>
@@ -167,34 +98,39 @@
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
-          <span>Copia nella prossima</span>
+          <span id="btn-copy-next-label">Copia nella prossima</span>
         </button>
       </div>
 
-      <!-- Giorni Lun - Dom -->
       <div id="day-pills" class="grid grid-cols-7 gap-1.5"></div>
 
-      <!-- Intestazione Giorno + Aggiungi -->
-      <div class="flex items-center justify-between pt-1">
-        <div>
+      <div class="flex items-center justify-between pt-1 gap-2">
+        <div class="min-w-0">
           <h2 id="current-day-title" class="text-lg font-extrabold tracking-tight">Mercoledì</h2>
           <p id="current-day-subtitle" class="text-xs font-medium" style="color: var(--text-muted);">Oggi · 3 esercizi</p>
         </div>
-        <button onclick="openExerciseModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition active:scale-95 flex items-center gap-1.5" style="background-color: var(--accent);">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Aggiungi</span>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-copy-day" onclick="openCopyDayModal()" class="px-2.5 py-2 rounded-xl text-xs font-bold border transition active:scale-95 flex items-center gap-1" style="background-color: var(--bg-surface); border-color: var(--border-color); color: var(--text-main);">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2" />
+            </svg>
+            <span>Copia giorno</span>
+          </button>
+
+          <button onclick="openExerciseModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition active:scale-95 flex items-center gap-1.5" style="background-color: var(--accent);">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Aggiungi</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Lista Esercizi del Giorno -->
       <div id="exercise-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- ==================== TAB 2: STATISTICHE ==================== -->
+    <!-- TAB 2: STATISTICHE -->
     <section id="view-stats" class="hidden space-y-4">
-
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-extrabold tracking-tight">Andamento</h2>
         <div class="inline-flex p-1 rounded-xl border" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
@@ -227,7 +163,7 @@
             <p id="stat-weight-summary" class="text-xl font-extrabold mt-0.5">—</p>
           </div>
           <button id="btn-log-today-weight" onclick="toggleWeightInput()" class="px-3 py-1.5 rounded-xl text-xs font-bold transition active:scale-95" style="background-color: var(--accent-soft); color: var(--accent-text);">
-            Registra peso oggi
+            Registra peso
           </button>
         </div>
 
@@ -245,12 +181,19 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 3: CONDIVIDI ==================== -->
+    <!-- TAB 3: CONDIVIDI -->
     <section id="view-share" class="hidden space-y-4">
       <div class="app-card rounded-2xl p-5 text-center space-y-4">
-        <div>
-          <h2 id="share-week-label" class="text-base font-extrabold">Condividi Settimana Corrente</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Scansiona il QR o copia il codice per passare la scheda senza account</p>
+        <div class="space-y-2">
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <h2 class="text-base font-extrabold">Condividi</h2>
+            <select id="share-week-select" onchange="onShareWeekChange()" class="app-input text-xs font-extrabold px-3 py-1.5 rounded-xl" style="color: var(--accent-text);">
+              <option value="-1">Settimana Scorsa</option>
+              <option value="0" selected>Settimana Corrente</option>
+              <option value="1">Prossima Settimana</option>
+            </select>
+          </div>
+          <p class="text-xs" style="color: var(--text-muted);">Scansiona il QR o copia il codice per passare la scheda senza account</p>
         </div>
 
         <div class="inline-block p-4 rounded-2xl bg-white border" style="border-color: var(--border-color);">
@@ -271,15 +214,31 @@
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-extrabold">Importa una scheda</h3>
           <select id="import-target-week" class="app-input text-xs font-bold px-2.5 py-1.5 rounded-xl">
-            <option value="0">In Settimana Corrente</option>
-            <option value="1">In Prossima Settimana</option>
             <option value="-1">In Settimana Scorsa</option>
+            <option value="0" selected>In Settimana Corrente</option>
+            <option value="1">In Prossima Settimana</option>
           </select>
         </div>
         <textarea id="import-code-input" rows="2" class="app-input w-full p-3 rounded-xl text-xs font-mono" placeholder="Incolla qui il codice o il link ricevuto..."></textarea>
         <button onclick="importPlanFromInput()" class="w-full py-2.5 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--accent);">
           Carica scheda
         </button>
+      </div>
+
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--warm-soft); color: var(--warm-accent);">Coach AI</span>
+          <h3 class="text-sm font-extrabold mt-1">Esporta prompt per AI</h3>
+          <p class="text-xs mt-0.5" style="color: var(--text-muted);">Riepilogo pronto con profilo, storico pesi e schede settimanali da incollare su ChatGPT, Gemini o Claude.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="openAiPromptModal()" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition active:scale-95" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+            Anteprima testo
+          </button>
+          <button onclick="copyAiPromptDirect()" class="py-2.5 px-3 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--warm-accent);">
+            Copia prompt
+          </button>
+        </div>
       </div>
     </section>
 
@@ -311,7 +270,48 @@
     </div>
   </nav>
 
-  <!-- ==================== MODAL: AGGIUNGI / MODIFICA ESERCIZIO ==================== -->
+  <!-- MODAL: COPIA GIORNO SINGOLO -->
+  <div id="copy-day-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="app-card w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Copia esercizi del giorno</h3>
+        <button onclick="closeCopyDayModal()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
+      </div>
+
+      <p id="copy-day-desc" class="text-xs" style="color: var(--text-muted);">Scegli su quale giorno copiare gli esercizi (le spunte verranno azzerate).</p>
+
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Settimana di destinazione</label>
+          <select id="copy-day-target-week" class="app-input w-full px-3 py-2.5 rounded-xl text-xs font-bold">
+            <option value="-1">Settimana Scorsa</option>
+            <option value="0" selected>Settimana Corrente</option>
+            <option value="1">Prossima Settimana</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Giorno di destinazione</label>
+          <select id="copy-day-target-day" class="app-input w-full px-3 py-2.5 rounded-xl text-xs font-bold"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Modalità</label>
+          <select id="copy-day-mode" class="app-input w-full px-3 py-2.5 rounded-xl text-xs font-bold">
+            <option value="append">Aggiungi agli esercizi esistenti</option>
+            <option value="replace">Sostituisci gli esercizi del giorno</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button onclick="closeCopyDayModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-color);">Annulla</button>
+        <button onclick="confirmCopyDay()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white" style="background-color: var(--accent);">Copia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGGIUNGI / MODIFICA ESERCIZIO -->
   <div id="exercise-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -368,7 +368,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CONFERMA ELIMINAZIONE ==================== -->
+  <!-- MODAL: CONFERMA ELIMINAZIONE -->
   <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
     <div class="app-card w-full max-w-sm rounded-3xl p-5 space-y-4">
       <div class="space-y-1.5">
@@ -385,13 +385,13 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: IMPOSTAZIONI ==================== -->
+  <!-- MODAL: IMPOSTAZIONI -->
   <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-extrabold">Impostazioni</h3>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v0.5</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v1.0</span>
         </div>
         <button onclick="closeSettings()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
       </div>
@@ -428,7 +428,7 @@
         <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Auto-copia settimana successiva</p>
-            <p class="text-[11px]" style="color: var(--text-muted);">Al nuovo lunedì copia la scheda corrente nella prossima (spunte azzerate)</p>
+            <p class="text-[11px]" style="color: var(--text-muted);">Copia la settimana corrente nella prossima (subito se vuota e ad ogni nuovo lunedì)</p>
           </div>
           <label class="inline-flex items-center cursor-pointer shrink-0">
             <input type="checkbox" id="opt-autocopy-next" onchange="toggleAutoCopyNext(this.checked)" class="w-4 h-4 accent-[#265947]" />
@@ -494,7 +494,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: ESERCIZI PERSONALIZZATI ==================== -->
+  <!-- MODAL: ESERCIZI PERSONALIZZATI -->
   <div id="custom-ex-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -546,7 +546,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: ESPORTA PROMPT AI ==================== -->
+  <!-- MODAL: ESPORTA PROMPT AI -->
   <div id="ai-prompt-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="app-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -561,7 +561,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: SCELTA GUIDATA INIZIALE (ONBOARDING) ==================== -->
+  <!-- MODAL: SCELTA GUIDATA INIZIALE (ONBOARDING) -->
   <div id="onboarding-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
     <div class="app-card w-full max-w-lg rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-start justify-between">
@@ -609,1822 +609,6 @@
   <!-- TOAST NOTIFICA -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg opacity-0 pointer-events-none transition-opacity duration-200" style="background-color: #1F2421;"></div>
 
-  <script>
-    const APP_VERSION = '0.5';
-    const STORAGE_KEY = 'bitfit_app_v4';
-
-    const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
-    const DAYS_FULL = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
-    const MONTHS_IT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-
-    const TAXONOMY = [
-      {
-        name: 'Petto',
-        isCardio: false,
-        kcalFactor: 5.5,
-        exercises: ['Panca piana', 'Spinte manubri', 'Croci ai cavi', 'Chest Press', 'Piegamenti']
-      },
-      {
-        name: 'Schiena',
-        isCardio: false,
-        kcalFactor: 6.0,
-        exercises: ['Lat Machine', 'Rematore manubrio', 'Pulley basso', 'Trazioni', 'Hyperextension']
-      },
-      {
-        name: 'Gambe',
-        isCardio: false,
-        kcalFactor: 7.2,
-        exercises: ['Squat', 'Leg Press', 'Affondi', 'Leg Extension', 'Leg Curl', 'Calf Raise']
-      },
-      {
-        name: 'Spalle',
-        isCardio: false,
-        kcalFactor: 4.8,
-        exercises: ['Military Press', 'Alzate laterali', 'Alzate frontali', 'Shoulder Press', 'Face Pull']
-      },
-      {
-        name: 'Braccia',
-        isCardio: false,
-        kcalFactor: 4.2,
-        exercises: ['Curl bilanciere', 'Curl manubri', 'Pushdown cavi', 'French Press', 'Hammer Curl']
-      },
-      {
-        name: 'Core',
-        isCardio: false,
-        kcalFactor: 4.5,
-        exercises: ['Crunch', 'Plank', 'Leg Raise', 'Russian Twist', 'Ab Wheel']
-      },
-      {
-        name: 'Cardio',
-        isCardio: true,
-        kcalFactor: 9.5,
-        exercises: ['Tapis roulant', 'Cyclette', 'Vogatore', 'Ellittica', 'Salto corda']
-      }
-    ];
-
-    const EQUIPMENT = [
-      'Corpo libero',
-      'Bilanciere',
-      'Manubri',
-      'Macchina',
-      'Cavi',
-      'Tapis / Cardio',
-      'Kettlebell',
-      'Attività custom'
-    ];
-
-    const TEMPLATES = [
-      {
-        id: 'beginner',
-        title: 'Prima volta in palestra',
-        desc: 'Full body leggero 3 volte a settimana per imparare i movimenti base.',
-        items: [
-          { d: 0, g: 2, e: 1, eq: 3, s: 3, r: 12, l: 40 },
-          { d: 0, g: 0, e: 3, eq: 3, s: 3, r: 12, l: 20 },
-          { d: 0, g: 1, e: 0, eq: 3, s: 3, r: 12, l: 25 },
-          { d: 0, g: 6, e: 0, eq: 5, s: 1, r: 15, l: 6 },
-          { d: 2, g: 3, e: 3, eq: 3, s: 3, r: 12, l: 15 },
-          { d: 2, g: 1, e: 2, eq: 4, s: 3, r: 12, l: 20 },
-          { d: 2, g: 5, e: 0, eq: 0, s: 3, r: 15, l: 0 },
-          { d: 4, g: 2, e: 3, eq: 3, s: 3, r: 12, l: 25 },
-          { d: 4, g: 4, e: 1, eq: 2, s: 3, r: 12, l: 8 },
-          { d: 4, g: 6, e: 1, eq: 5, s: 1, r: 20, l: 5 }
-        ]
-      },
-      {
-        id: 'weightloss',
-        title: 'Dimagrimento & Cardio',
-        desc: '4 sedute tra circuiti metabolici e lavoro aerobico progressivo.',
-        items: [
-          { d: 0, g: 6, e: 0, eq: 5, s: 1, r: 25, l: 7 },
-          { d: 0, g: 2, e: 2, eq: 2, s: 3, r: 14, l: 12 },
-          { d: 0, g: 5, e: 1, eq: 0, s: 3, r: 30, l: 0 },
-          { d: 1, g: 6, e: 2, eq: 5, s: 2, r: 12, l: 6 },
-          { d: 1, g: 0, e: 4, eq: 0, s: 3, r: 12, l: 0 },
-          { d: 3, g: 6, e: 3, eq: 5, s: 1, r: 25, l: 7 },
-          { d: 3, g: 1, e: 0, eq: 3, s: 3, r: 15, l: 30 },
-          { d: 5, g: 6, e: 0, eq: 5, s: 1, r: 30, l: 8 }
-        ]
-      },
-      {
-        id: 'tone3',
-        title: 'Tonificazione 3 giorni',
-        desc: 'Equilibrio tra gambe, glutei, parte alta e cardio moderato.',
-        items: [
-          { d: 0, g: 2, e: 0, eq: 1, s: 4, r: 12, l: 35 },
-          { d: 0, g: 2, e: 2, eq: 2, s: 3, r: 12, l: 14 },
-          { d: 0, g: 5, e: 2, eq: 0, s: 3, r: 15, l: 0 },
-          { d: 2, g: 1, e: 0, eq: 3, s: 3, r: 12, l: 30 },
-          { d: 2, g: 0, e: 1, eq: 2, s: 3, r: 12, l: 12 },
-          { d: 2, g: 3, e: 1, eq: 2, s: 3, r: 15, l: 6 },
-          { d: 4, g: 2, e: 1, eq: 3, s: 4, r: 12, l: 60 },
-          { d: 4, g: 6, e: 3, eq: 5, s: 1, r: 20, l: 6 }
-        ]
-      },
-      {
-        id: 'recomp',
-        title: 'Ricomposizione corporea',
-        desc: '4 allenamenti per ridurre massa grassa mantenendo tono muscolare.',
-        items: [
-          { d: 0, g: 0, e: 0, eq: 1, s: 4, r: 10, l: 45 },
-          { d: 0, g: 1, e: 1, eq: 2, s: 4, r: 10, l: 18 },
-          { d: 1, g: 2, e: 0, eq: 1, s: 4, r: 10, l: 55 },
-          { d: 1, g: 5, e: 1, eq: 0, s: 3, r: 40, l: 0 },
-          { d: 3, g: 3, e: 0, eq: 1, s: 4, r: 10, l: 30 },
-          { d: 3, g: 4, e: 0, eq: 1, s: 3, r: 12, l: 22 },
-          { d: 4, g: 2, e: 1, eq: 3, s: 4, r: 12, l: 80 },
-          { d: 4, g: 6, e: 0, eq: 5, s: 1, r: 20, l: 8 }
-        ]
-      },
-      {
-        id: 'upperlower',
-        title: 'Upper / Lower (4 giorni)',
-        desc: 'Divisione classica parte superiore e inferiore due volte a settimana.',
-        items: [
-          { d: 0, g: 0, e: 0, eq: 1, s: 4, r: 8, l: 55 },
-          { d: 0, g: 1, e: 0, eq: 3, s: 4, r: 10, l: 45 },
-          { d: 0, g: 3, e: 1, eq: 2, s: 3, r: 12, l: 10 },
-          { d: 1, g: 2, e: 0, eq: 1, s: 4, r: 8, l: 70 },
-          { d: 1, g: 2, e: 4, eq: 3, s: 3, r: 12, l: 35 },
-          { d: 3, g: 0, e: 1, eq: 2, s: 4, r: 10, l: 22 },
-          { d: 3, g: 1, e: 2, eq: 4, s: 4, r: 10, l: 45 },
-          { d: 4, g: 2, e: 1, eq: 3, s: 4, r: 10, l: 100 },
-          { d: 4, g: 5, e: 0, eq: 0, s: 3, r: 20, l: 0 }
-        ]
-      },
-      {
-        id: 'strength',
-        title: 'Forza & Fondamentali',
-        desc: 'Carichi progressivi su multiarticolari a basse ripetizioni.',
-        items: [
-          { d: 0, g: 2, e: 0, eq: 1, s: 5, r: 5, l: 85 },
-          { d: 0, g: 2, e: 3, eq: 3, s: 3, r: 10, l: 45 },
-          { d: 2, g: 0, e: 0, eq: 1, s: 5, r: 5, l: 65 },
-          { d: 2, g: 1, e: 1, eq: 2, s: 4, r: 8, l: 26 },
-          { d: 4, g: 3, e: 0, eq: 1, s: 5, r: 6, l: 40 },
-          { d: 4, g: 1, e: 3, eq: 0, s: 4, r: 6, l: 0 }
-        ]
-      },
-      {
-        id: 'ppl',
-        title: 'Push / Pull / Legs',
-        desc: 'Spinta, tirata e gambe su 3 o 6 giorni per volume ben distribuito.',
-        items: [
-          { d: 0, g: 0, e: 0, eq: 1, s: 4, r: 8, l: 60 },
-          { d: 0, g: 3, e: 0, eq: 2, s: 3, r: 10, l: 18 },
-          { d: 0, g: 4, e: 2, eq: 4, s: 3, r: 12, l: 25 },
-          { d: 2, g: 1, e: 0, eq: 3, s: 4, r: 10, l: 50 },
-          { d: 2, g: 1, e: 2, eq: 4, s: 3, r: 12, l: 45 },
-          { d: 2, g: 4, e: 0, eq: 1, s: 3, r: 10, l: 28 },
-          { d: 4, g: 2, e: 0, eq: 1, s: 4, r: 8, l: 75 },
-          { d: 4, g: 2, e: 4, eq: 3, s: 3, r: 12, l: 40 }
-        ]
-      },
-      {
-        id: 'bodybuilder',
-        title: 'Body Builder Split (5 gg)',
-        desc: 'Focus ipertrofia per singolo distretto muscolare ad alto volume.',
-        items: [
-          { d: 0, g: 0, e: 0, eq: 1, s: 4, r: 10, l: 70 },
-          { d: 0, g: 0, e: 2, eq: 4, s: 4, r: 12, l: 20 },
-          { d: 1, g: 1, e: 3, eq: 0, s: 4, r: 10, l: 0 },
-          { d: 1, g: 1, e: 1, eq: 2, s: 4, r: 10, l: 30 },
-          { d: 2, g: 2, e: 0, eq: 1, s: 4, r: 10, l: 90 },
-          { d: 2, g: 2, e: 1, eq: 3, s: 4, r: 12, l: 130 },
-          { d: 3, g: 3, e: 0, eq: 1, s: 4, r: 10, l: 45 },
-          { d: 3, g: 3, e: 1, eq: 2, s: 4, r: 15, l: 12 },
-          { d: 4, g: 4, e: 0, eq: 1, s: 4, r: 10, l: 32 },
-          { d: 4, g: 4, e: 3, eq: 1, s: 4, r: 10, l: 28 }
-        ]
-      },
-      {
-        id: 'endurance',
-        title: 'Resistenza atletica',
-        desc: 'Condizionamento cardiovascolare e resistenza muscolare.',
-        items: [
-          { d: 0, g: 6, e: 0, eq: 5, s: 1, r: 35, l: 10 },
-          { d: 1, g: 6, e: 2, eq: 5, s: 3, r: 10, l: 8 },
-          { d: 1, g: 5, e: 1, eq: 0, s: 3, r: 45, l: 0 },
-          { d: 3, g: 2, e: 2, eq: 0, s: 4, r: 16, l: 0 },
-          { d: 3, g: 0, e: 4, eq: 0, s: 4, r: 15, l: 0 },
-          { d: 5, g: 6, e: 1, eq: 5, s: 1, r: 40, l: 9 }
-        ]
-      },
-      {
-        id: 'mobility',
-        title: 'Mobilità & Mantenimento',
-        desc: '2-3 sedute leggere per restare attivi senza stress articolare.',
-        items: [
-          { d: 1, g: 6, e: 1, eq: 5, s: 1, r: 20, l: 5 },
-          { d: 1, g: 5, e: 1, eq: 0, s: 3, r: 30, l: 0 },
-          { d: 1, g: 1, e: 4, eq: 0, s: 3, r: 12, l: 0 },
-          { d: 4, g: 6, e: 0, eq: 5, s: 1, r: 20, l: 5 },
-          { d: 4, g: 2, e: 5, eq: 0, s: 3, r: 15, l: 0 }
-        ]
-      }
-    ];
-
-    function getTodayMondayIndex() {
-      const jsDay = new Date().getDay();
-      return jsDay === 0 ? 6 : jsDay - 1;
-    }
-
-    function getDateISO(offsetDays = 0) {
-      const d = new Date();
-      d.setHours(12, 0, 0, 0);
-      d.setDate(d.getDate() + offsetDays);
-      return d.toISOString().slice(0, 10);
-    }
-
-    function getCurrentMondayISO() {
-      return getDateISO(-getTodayMondayIndex());
-    }
-
-    function diffWeeksFromISO(pastMondayISO, currentMondayISO) {
-      if (!pastMondayISO) return 0;
-      const a = new Date(pastMondayISO + 'T12:00:00');
-      const b = new Date(currentMondayISO + 'T12:00:00');
-      const diffDays = Math.round((b - a) / (1000 * 60 * 60 * 24));
-      return Math.floor(diffDays / 7);
-    }
-
-    function getDateISOForWeekDay(weekKey, dayIdx) {
-      const todayIdx = getTodayMondayIndex();
-      const diffDays = weekKey * 7 + (dayIdx - todayIdx);
-      return getDateISO(diffDays);
-    }
-
-    function formatDateLabel(isoDate) {
-      const [, m, d] = isoDate.split('-');
-      if (d === '15') {
-        const mIdx = Math.max(0, Math.min(11, parseInt(m, 10) - 1));
-        return `15 ${MONTHS_IT[mIdx]}`;
-      }
-      return `${d}/${m}`;
-    }
-
-    let state = {
-      version: APP_VERSION,
-      initialized: false,
-      weekAnchorMonday: getCurrentMondayISO(),
-      activeTab: 'plan',
-      activeWeek: 0,
-      activeDay: getTodayMondayIndex(),
-      chartRange: 14,
-      profile: {
-        sex: 'M',
-        age: 'adult',
-        templateTitle: 'Prima volta in palestra'
-      },
-      settings: {
-        theme: 'light',
-        fontSize: 'md',
-        unitSystem: 'metric',
-        autoCopyNextWeek: false,
-        restDefaultSec: 90
-      },
-      customExercises: [],
-      plans: {
-        '-1': [],
-        '0': [],
-        '1': []
-      },
-      history: []
-    };
-
-    let selectedTemplateId = 'beginner';
-    let editingExerciseId = null;
-    let deletingExerciseId = null;
-    let isRegeneratingMode = false;
-    let caloriesChartInstance = null;
-    let weightChartInstance = null;
-
-    // Stato timer recupero
-    let restRemainingSec = 90;
-    let restRunning = false;
-    let restIntervalId = null;
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    // ==================== TIMER RECUPERO ====================
-    function renderRestTimerUI() {
-      const chip = document.getElementById('rest-timer-chip');
-      const bar = document.getElementById('rest-timer-bar');
-      chip.textContent = restRunning ? `⏱ ${restRemainingSec}s` : `⏱ ${restRemainingSec}s${restRemainingSec !== (state.settings.restDefaultSec || 90) ? ' ⏸' : ''}`;
-
-      if (restRunning || restRemainingSec !== (state.settings.restDefaultSec || 90)) {
-        bar.classList.remove('hidden');
-        chip.style.backgroundColor = 'var(--warm-soft)';
-        chip.style.color = 'var(--warm-accent)';
-      } else {
-        bar.classList.add('hidden');
-        chip.style.backgroundColor = 'var(--accent-soft)';
-        chip.style.color = 'var(--accent-text)';
-      }
-
-      [60, 90, 120].forEach((sec) => {
-        const btn = document.getElementById(`rest-p-${sec}`);
-        if (!btn) return;
-        const active = (state.settings.restDefaultSec || 90) === sec;
-        btn.style.backgroundColor = active ? 'var(--accent-soft)' : 'var(--bg-surface)';
-        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border-color)';
-        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-main)';
-      });
-    }
-
-    function toggleRestTimer() {
-      if (restRunning) {
-        restRunning = false;
-        clearInterval(restIntervalId);
-        renderRestTimerUI();
-        return;
-      }
-
-      if (restRemainingSec <= 0) {
-        restRemainingSec = state.settings.restDefaultSec || 90;
-      }
-      restRunning = true;
-      renderRestTimerUI();
-
-      clearInterval(restIntervalId);
-      restIntervalId = setInterval(() => {
-        restRemainingSec -= 1;
-        if (restRemainingSec <= 0) {
-          restRemainingSec = 0;
-          restRunning = false;
-          clearInterval(restIntervalId);
-          showToast('Recupero terminato!');
-          setTimeout(() => {
-            if (!restRunning && restRemainingSec === 0) {
-              restRemainingSec = state.settings.restDefaultSec || 90;
-              renderRestTimerUI();
-            }
-          }, 1800);
-        }
-        renderRestTimerUI();
-      }, 1000);
-    }
-
-    function cycleRestPreset(event) {
-      if (event) event.preventDefault();
-      const presets = [60, 90, 120];
-      const curr = state.settings.restDefaultSec || 90;
-      const next = presets[(presets.indexOf(curr) + 1) % presets.length];
-      selectRestDuration(next);
-    }
-
-    function selectRestDuration(sec) {
-      restRunning = false;
-      clearInterval(restIntervalId);
-      state.settings.restDefaultSec = sec;
-      restRemainingSec = sec;
-      saveState();
-      renderRestTimerUI();
-      showToast(`Recupero impostato su ${sec}s`);
-    }
-
-    function resetRestTimer() {
-      restRunning = false;
-      clearInterval(restIntervalId);
-      restRemainingSec = state.settings.restDefaultSec || 90;
-      renderRestTimerUI();
-    }
-
-    // ==================== SHIFT SETTIMANALE & COMPATTAMENTO ====================
-    function applyWeeklyShiftIfNeeded() {
-      const currentMonday = getCurrentMondayISO();
-      if (!state.weekAnchorMonday) {
-        state.weekAnchorMonday = currentMonday;
-        return;
-      }
-
-      const elapsedWeeks = diffWeeksFromISO(state.weekAnchorMonday, currentMonday);
-      if (elapsedWeeks <= 0) return;
-
-      for (let step = 0; step < elapsedWeeks; step++) {
-        const nextAsCurrent = (state.plans['1'] || []).map((ex) => ({ ...ex }));
-        state.plans['-1'] = (state.plans['0'] || []).map((ex) => ({ ...ex }));
-        state.plans['0'] = nextAsCurrent;
-
-        if (state.settings.autoCopyNextWeek) {
-          state.plans['1'] = nextAsCurrent.map((ex, idx) => ({
-            ...ex,
-            id: 'ex_' + Date.now() + '_' + step + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
-            done: false
-          }));
-        } else {
-          state.plans['1'] = [];
-        }
-      }
-
-      state.weekAnchorMonday = currentMonday;
-    }
-
-    function compactOldMeasurements() {
-      if (!Array.isArray(state.history) || state.history.length === 0) return;
-
-      const now = new Date();
-      const cutoffDate = new Date(now.getFullYear(), now.getMonth() - 3, 1);
-      const cutoffYM = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, '0')}`;
-
-      const recentEntries = [];
-      const oldByMonth = {};
-
-      for (const entry of state.history) {
-        if (!entry || !entry.date) continue;
-        const ym = entry.date.slice(0, 7);
-        if (ym < cutoffYM) {
-          if (!oldByMonth[ym]) oldByMonth[ym] = [];
-          oldByMonth[ym].push(entry);
-        } else {
-          recentEntries.push(entry);
-        }
-      }
-
-      const compactedEntries = Object.entries(oldByMonth).map(([ym, list]) => {
-        const weights = list
-          .map((e) => e.weight)
-          .filter((w) => w !== null && w !== undefined && !isNaN(w));
-
-        const avgWeight = weights.length
-          ? Math.round((weights.reduce((a, b) => a + Number(b), 0) / weights.length) * 10) / 10
-          : null;
-
-        const totalKcal = list.reduce((acc, e) => acc + (Number(e.kcal) || 0), 0);
-
-        return {
-          date: `${ym}-15`,
-          kcal: Math.round(totalKcal),
-          weight: avgWeight,
-          compacted: true
-        };
-      });
-
-      state.history = [...compactedEntries, ...recentEntries].sort((a, b) => a.date.localeCompare(b.date));
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = {
-            ...state,
-            ...parsed,
-            profile: { ...state.profile, ...(parsed.profile || {}) },
-            settings: { ...state.settings, ...(parsed.settings || {}) },
-            customExercises: Array.isArray(parsed.customExercises) ? parsed.customExercises : [],
-            plans: { '-1': [], '0': [], '1': [], ...(parsed.plans || {}) },
-            history: Array.isArray(parsed.history) ? parsed.history : []
-          };
-        }
-      } catch (e) {}
-
-      restRemainingSec = state.settings.restDefaultSec || 90;
-      applyWeeklyShiftIfNeeded();
-      state.activeDay = getTodayMondayIndex();
-      state.activeWeek = 0;
-
-      const hash = window.location.hash;
-      if (hash && hash.startsWith('#plan=')) {
-        const code = hash.replace('#plan=', '').trim();
-        const decoded = decodePlan(code);
-        if (decoded && decoded.length > 0) {
-          state.plans['0'] = decoded;
-          state.initialized = true;
-          saveState();
-          history.replaceState(null, '', window.location.pathname + window.location.search);
-          setTimeout(() => showToast('Scheda importata dal link!'), 300);
-        }
-      }
-    }
-
-    function updateHistoryCaloriesForWeekDay(weekKey, dayIdx) {
-      const todayIdx = getTodayMondayIndex();
-      if (weekKey > 0 || (weekKey === 0 && dayIdx > todayIdx)) return;
-
-      const targetISO = getDateISOForWeekDay(weekKey, dayIdx);
-      const dayKcal = getDayCalories(weekKey, dayIdx);
-
-      let entry = state.history.find((h) => h.date === targetISO);
-      if (!entry) {
-        entry = { date: targetISO, kcal: dayKcal, weight: null };
-        state.history.push(entry);
-      } else {
-        entry.kcal = dayKcal;
-      }
-    }
-
-    function saveState() {
-      state.version = APP_VERSION;
-      updateHistoryCaloriesForWeekDay(0, getTodayMondayIndex());
-      compactOldMeasurements();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
-
-    function getExerciseDisplayInfo(ex) {
-      if (ex.customId) {
-        const c = state.customExercises.find((item) => item.id === ex.customId);
-        if (c) {
-          return {
-            groupName: c.isCardio ? 'Cardio / Attività' : 'Forza',
-            exerciseName: c.name,
-            equipmentName: EQUIPMENT[ex.eq] || 'Attività custom',
-            isCardio: !!c.isCardio,
-            kcal: Number(c.kcal) || 0
-          };
-        }
-      }
-      const grp = TAXONOMY[ex.g] || TAXONOMY[0];
-      const exerciseName = ex.customName || grp.exercises[ex.e] || 'Esercizio';
-      const kcal = typeof ex.customKcal === 'number' ? ex.customKcal : estimateFormulaKcal(ex);
-      return {
-        groupName: grp.name,
-        exerciseName,
-        equipmentName: EQUIPMENT[ex.eq] || '',
-        isCardio: grp.isCardio,
-        kcal
-      };
-    }
-
-    function estimateFormulaKcal(ex) {
-      const group = TAXONOMY[ex.g] || TAXONOMY[0];
-      if (group.isCardio) {
-        const intensity = 1 + (ex.l || 5) * 0.06;
-        return Math.round(ex.s * ex.r * group.kcalFactor * intensity);
-      } else {
-        const loadFactor = 1 + Math.min(ex.l || 0, 150) * 0.005;
-        return Math.round(ex.s * ex.r * (group.kcalFactor * 0.35) * loadFactor);
-      }
-    }
-
-    function estimateExerciseKcal(ex) {
-      if (typeof ex.customKcal === 'number' && !isNaN(ex.customKcal)) {
-        return Math.round(ex.customKcal);
-      }
-      return estimateFormulaKcal(ex);
-    }
-
-    function getDayCalories(weekKey, dayIdx) {
-      const list = state.plans[String(weekKey)] || [];
-      return list
-        .filter((ex) => ex.d === dayIdx && ex.done)
-        .reduce((acc, ex) => acc + estimateExerciseKcal(ex), 0);
-    }
-
-    function formatWeight(kgVal) {
-      if (kgVal === null || kgVal === undefined || isNaN(kgVal)) return '—';
-      if (state.settings.unitSystem === 'imperial') {
-        return `${(kgVal * 2.20462).toFixed(1)} lb`;
-      }
-      return `${Number(kgVal).toFixed(1).replace('.', ',')} kg`;
-    }
-
-    function formatLoad(val, isCardio) {
-      if (isCardio) {
-        if (state.settings.unitSystem === 'imperial') {
-          return `Liv/Vel ${(val * 0.621371).toFixed(1)}`;
-        }
-        return `Liv/Vel ${val}`;
-      }
-      if (!val || val === 0) return 'Corpo libero';
-      if (state.settings.unitSystem === 'imperial') {
-        return `${Math.round(val * 2.20462)} lb`;
-      }
-      return `${val} kg`;
-    }
-
-    // ==================== BIT-PACKING 32 BIT + BASE64 URL-SAFE ====================
-    function encodePlan(exercises) {
-      const count = Math.min(exercises.length, 255);
-      const buffer = new Uint8Array(1 + count * 4);
-      buffer[0] = (1 << 4) | (count & 0x0f);
-
-      for (let i = 0; i < count; i++) {
-        const ex = exercises[i];
-        const d = (ex.d & 0x07) >>> 0;
-        const g = (ex.g & 0x07) >>> 0;
-        const e = (ex.e & 0x0f) >>> 0;
-        const eq = (ex.eq & 0x07) >>> 0;
-        const s = (Math.min(ex.s, 15) & 0x0f) >>> 0;
-        const r = (Math.min(ex.r, 63) & 0x3f) >>> 0;
-        const l = (Math.min(ex.l, 255) & 0xff) >>> 0;
-        const done = ex.done ? 1 : 0;
-
-        const packed =
-          ((d << 29) |
-            (g << 26) |
-            (e << 22) |
-            (eq << 19) |
-            (s << 15) |
-            (r << 9) |
-            (l << 1) |
-            done) >>> 0;
-
-        const offset = 1 + i * 4;
-        buffer[offset] = (packed >>> 24) & 0xff;
-        buffer[offset + 1] = (packed >>> 16) & 0xff;
-        buffer[offset + 2] = (packed >>> 8) & 0xff;
-        buffer[offset + 3] = packed & 0xff;
-      }
-
-      let binary = '';
-      for (let i = 0; i < buffer.length; i++) {
-        binary += String.fromCharCode(buffer[i]);
-      }
-      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-
-    function decodePlan(codeStr) {
-      try {
-        let clean = codeStr.trim();
-        if (clean.includes('#plan=')) {
-          clean = clean.split('#plan=')[1];
-        }
-        clean = clean.replace(/-/g, '+').replace(/_/g, '/');
-        while (clean.length % 4 !== 0) clean += '=';
-
-        const binary = atob(clean);
-        if (binary.length < 5) return null;
-
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-
-        const version = (bytes[0] >>> 4) & 0x0f;
-        if (version !== 1) return null;
-
-        const itemCount = Math.floor((bytes.length - 1) / 4);
-        const result = [];
-
-        for (let i = 0; i < itemCount; i++) {
-          const offset = 1 + i * 4;
-          const packed =
-            ((bytes[offset] << 24) |
-              (bytes[offset + 1] << 16) |
-              (bytes[offset + 2] << 8) |
-              bytes[offset + 3]) >>> 0;
-
-          const d = (packed >>> 29) & 0x07;
-          const g = (packed >>> 26) & 0x07;
-          const e = (packed >>> 22) & 0x0f;
-          const eq = (packed >>> 19) & 0x07;
-          const s = (packed >>> 15) & 0x0f;
-          const r = (packed >>> 9) & 0x3f;
-          const l = (packed >>> 1) & 0xff;
-          const done = (packed & 0x01) === 1;
-
-          if (d <= 6 && TAXONOMY[g]) {
-            result.push({
-              id: 'ex_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
-              d,
-              g,
-              e: Math.min(e, TAXONOMY[g].exercises.length - 1),
-              eq: Math.min(eq, EQUIPMENT.length - 1),
-              s: Math.max(1, s),
-              r: Math.max(1, r),
-              l,
-              done
-            });
-          }
-        }
-        return result;
-      } catch (err) {
-        return null;
-      }
-    }
-
-    // ==================== ONBOARDING ====================
-    function renderTemplateCards() {
-      const container = document.getElementById('template-cards');
-      container.innerHTML = TEMPLATES.map((t) => {
-        const active = t.id === selectedTemplateId;
-        return `
-          <button type="button" onclick="selectTemplate('${t.id}')" class="text-left p-3 rounded-2xl border transition" style="background-color: ${active ? 'var(--accent-soft)' : 'var(--bg-elevated)'}; border-color: ${active ? 'var(--accent)' : 'var(--border-color)'};">
-            <p class="text-xs font-extrabold" style="color: ${active ? 'var(--accent-text)' : 'var(--text-main)'};">${t.title}</p>
-            <p class="text-[11px] mt-0.5 leading-snug" style="color: var(--text-muted);">${t.desc}</p>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectTemplate(id) {
-      selectedTemplateId = id;
-      renderTemplateCards();
-    }
-
-    function openOnboarding(isRegen = false) {
-      isRegeneratingMode = isRegen;
-      closeSettings();
-      const modal = document.getElementById('onboarding-modal');
-      const closeBtn = document.getElementById('onboarding-close-btn');
-      const subtitle = document.getElementById('onboarding-subtitle');
-      const weightLabel = document.getElementById('ob-weight-label');
-      const weightInput = document.getElementById('ob-weight');
-
-      const isImp = state.settings.unitSystem === 'imperial';
-      weightLabel.textContent = isImp ? 'Peso (lb)' : 'Peso (kg)';
-      weightInput.value = isImp ? '165' : '75';
-
-      if (isRegen) {
-        closeBtn.classList.remove('hidden');
-        subtitle.textContent = 'Aggiorna scheda corrente e prossima (storico e settimana scorsa restano intatti)';
-      } else {
-        closeBtn.classList.add('hidden');
-        subtitle.textContent = 'Inserisci i tuoi dati base e scegli il programma più adatto';
-      }
-
-      renderTemplateCards();
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeOnboarding() {
-      const modal = document.getElementById('onboarding-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function applyOnboarding() {
-      const sex = document.getElementById('ob-sex').value;
-      const age = document.getElementById('ob-age').value;
-      const rawWeight = parseFloat(document.getElementById('ob-weight').value) || 75;
-      const weightKg = state.settings.unitSystem === 'imperial' ? rawWeight / 2.20462 : rawWeight;
-
-      const tpl = TEMPLATES.find((t) => t.id === selectedTemplateId) || TEMPLATES[0];
-      state.profile = { sex, age, templateTitle: tpl.title };
-      state.weekAnchorMonday = getCurrentMondayISO();
-
-      let factor = 1.0;
-      if (sex === 'F') factor *= 0.72;
-      if (age === 'senior') factor *= 0.85;
-      if (age === 'young') factor *= 1.05;
-
-      const buildPlan = () =>
-        tpl.items.map((item, idx) => {
-          const isCardio = TAXONOMY[item.g]?.isCardio;
-          const calibratedLoad = isCardio
-            ? item.l
-            : Math.round((item.l * factor) / 2) * 2;
-          return {
-            id: 'ex_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
-            d: item.d,
-            g: item.g,
-            e: item.e,
-            eq: item.eq,
-            s: item.s,
-            r: item.r,
-            l: calibratedLoad,
-            note: '',
-            done: false
-          };
-        });
-
-      state.plans['0'] = buildPlan();
-      state.plans['1'] = state.settings.autoCopyNextWeek ? buildPlan() : [];
-
-      if (!isRegeneratingMode) {
-        state.plans['-1'] = [];
-        state.history = [
-          {
-            date: getDateISO(0),
-            kcal: 0,
-            weight: Math.round(weightKg * 10) / 10
-          }
-        ];
-      } else {
-        const todayISO = getDateISO(0);
-        let entry = state.history.find((h) => h.date === todayISO);
-        if (!entry) {
-          state.history.push({ date: todayISO, kcal: 0, weight: Math.round(weightKg * 10) / 10 });
-        } else if (entry.weight === null) {
-          entry.weight = Math.round(weightKg * 10) / 10;
-        }
-      }
-
-      state.initialized = true;
-      state.activeWeek = 0;
-      state.activeDay = getTodayMondayIndex();
-      saveState();
-      closeOnboarding();
-      renderAll();
-      showToast('Scheda generata con successo!');
-    }
-
-    // ==================== STATO GIORNO & MODIFICA RAPIDA ====================
-    function isPastDay(weekKey, dayIdx) {
-      const todayIdx = getTodayMondayIndex();
-      if (weekKey === -1) return true;
-      if (weekKey === 0 && dayIdx < todayIdx) return true;
-      return false;
-    }
-
-    function isFutureDay(weekKey, dayIdx) {
-      const todayIdx = getTodayMondayIndex();
-      if (weekKey === 1) return true;
-      if (weekKey === 0 && dayIdx > todayIdx) return true;
-      return false;
-    }
-
-    function dayHasIncompletePast(weekKey, dayIdx) {
-      if (!isPastDay(weekKey, dayIdx)) return false;
-      const list = state.plans[String(weekKey)] || [];
-      return list.some((ex) => ex.d === dayIdx && !ex.done);
-    }
-
-    function setWeek(w) {
-      state.activeWeek = w;
-      renderPlanView();
-    }
-
-    function setDay(d) {
-      state.activeDay = d;
-      renderPlanView();
-    }
-
-    function adjustExerciseLoad(id, delta) {
-      const weekKey = state.activeWeek;
-      const list = state.plans[String(weekKey)] || [];
-      const ex = list.find((item) => item.id === id);
-      if (!ex) return;
-
-      const info = getExerciseDisplayInfo(ex);
-      const stepMetric = info.isCardio ? 1 : (state.settings.unitSystem === 'imperial' ? 2 : 2.5);
-      const nextVal = Math.max(0, Math.min(255, Math.round(((ex.l || 0) + delta * stepMetric) * 10) / 10));
-      ex.l = Math.round(nextVal);
-
-      updateHistoryCaloriesForWeekDay(weekKey, ex.d);
-      saveState();
-      renderPlanView();
-      if (state.activeTab === 'stats') renderStatsView();
-    }
-
-    function renderPlanView() {
-      [-1, 0, 1].forEach((w) => {
-        const btn = document.getElementById(`week-btn-${w}`);
-        if (w === state.activeWeek) {
-          btn.style.backgroundColor = 'var(--bg-surface)';
-          btn.style.color = 'var(--text-main)';
-          btn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
-        } else {
-          btn.style.backgroundColor = 'transparent';
-          btn.style.color = 'var(--text-muted)';
-          btn.style.boxShadow = 'none';
-        }
-      });
-
-      const copyBtn = document.getElementById('btn-copy-next');
-      copyBtn.style.display = state.activeWeek === 1 ? 'none' : 'flex';
-
-      const todayIdx = getTodayMondayIndex();
-      const pillsEl = document.getElementById('day-pills');
-      pillsEl.innerHTML = DAYS_SHORT.map((label, idx) => {
-        const isSelected = idx === state.activeDay;
-        const isToday = state.activeWeek === 0 && idx === todayIdx;
-        const alertPast = dayHasIncompletePast(state.activeWeek, idx);
-        const count = (state.plans[String(state.activeWeek)] || []).filter((e) => e.d === idx).length;
-
-        let bg = 'var(--bg-surface)';
-        let color = 'var(--text-main)';
-        let border = 'var(--border-color)';
-
-        if (isSelected) {
-          bg = 'var(--accent)';
-          color = '#FFFFFF';
-          border = 'var(--accent)';
-        } else if (isToday) {
-          bg = 'var(--accent-soft)';
-          color = 'var(--accent-text)';
-          border = 'var(--accent)';
-        }
-
-        return `
-          <button onclick="setDay(${idx})" class="py-2 rounded-2xl border flex flex-col items-center justify-center transition active:scale-95" style="background-color:${bg}; color:${color}; border-color:${border};">
-            <span class="text-xs font-extrabold leading-none">
-              ${label}${alertPast ? `<span style="color:${isSelected ? '#FFD2D2' : 'var(--danger)'};">!</span>` : ''}
-            </span>
-            <span class="mt-1.5 w-1.5 h-1.5 rounded-full" style="background-color: ${count > 0 ? (isSelected ? '#FFFFFF' : 'var(--accent)') : 'transparent'};"></span>
-          </button>
-        `;
-      }).join('');
-
-      const dayExercises = (state.plans[String(state.activeWeek)] || []).filter((e) => e.d === state.activeDay);
-      document.getElementById('current-day-title').textContent = DAYS_FULL[state.activeDay];
-
-      let tag = '';
-      if (state.activeWeek === 0 && state.activeDay === todayIdx) tag = 'Oggi · ';
-      else if (isPastDay(state.activeWeek, state.activeDay)) tag = 'Giorno passato · ';
-      else if (isFutureDay(state.activeWeek, state.activeDay)) tag = 'Giorno futuro · ';
-
-      document.getElementById('current-day-subtitle').textContent =
-        dayExercises.length === 0
-          ? `${tag}Nessun esercizio`
-          : `${tag}${dayExercises.length} ${dayExercises.length === 1 ? 'esercizio' : 'esercizi'}`;
-
-      const listEl = document.getElementById('exercise-list');
-      if (dayExercises.length === 0) {
-        listEl.innerHTML = `
-          <div class="app-card rounded-3xl p-8 text-center space-y-2">
-            <div class="w-11 h-11 rounded-2xl mx-auto flex items-center justify-center text-lg" style="background-color: var(--bg-subtle);">🌿</div>
-            <p class="text-sm font-extrabold">Giorno di riposo</p>
-            <p class="text-xs" style="color: var(--text-muted);">Recupero attivo o aggiungi un esercizio con il tasto in alto.</p>
-          </div>
-        `;
-      } else {
-        const pastDay = isPastDay(state.activeWeek, state.activeDay);
-        const futureDay = isFutureDay(state.activeWeek, state.activeDay);
-
-        listEl.innerHTML = dayExercises
-          .map((ex) => {
-            const info = getExerciseDisplayInfo(ex);
-            const unitLabel = info.isCardio ? `${ex.r} min` : `${ex.r} rip`;
-            const loadLabel = formatLoad(ex.l, info.isCardio);
-
-            const checkControl = futureDay
-              ? `<span class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 opacity-35" style="border-color: var(--border-strong); color: var(--text-faint);">·</span>`
-              : `<button onclick="toggleExerciseDone('${ex.id}')" aria-label="Segna completato" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition active:scale-90" style="background-color: ${ex.done ? 'var(--accent)' : 'transparent'}; border-color: ${ex.done ? 'var(--accent)' : 'var(--border-strong)'}; color: #fff;">
-                  ${ex.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
-                 </button>`;
-
-            const quickAdjust = `
-              <div class="inline-flex items-center gap-1 ml-1 align-middle">
-                <button onclick="adjustExerciseLoad('${ex.id}', -1)" aria-label="Diminuisci carico" class="w-5 h-5 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition active:scale-90" style="background-color: var(--bg-elevated); border-color: var(--border-color);">−</button>
-                <button onclick="adjustExerciseLoad('${ex.id}', 1)" aria-label="Aumenta carico" class="w-5 h-5 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition active:scale-90" style="background-color: var(--bg-elevated); border-color: var(--border-color);">+</button>
-              </div>
-            `;
-
-            const noteHtml = ex.note
-              ? `<p class="text-[11px] mt-1 italic truncate" style="color: var(--text-muted);">“${ex.note}”</p>`
-              : '';
-
-            let actionRow = '';
-            if (pastDay && !ex.done) {
-              actionRow = `
-                <div class="mt-2.5 pt-2.5 border-t flex justify-end" style="border-color: var(--border-color);">
-                  <button onclick="moveExerciseToToday('${ex.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" style="background-color: var(--warm-soft); color: var(--warm-accent);">
-                    <span>Sposta a oggi</span>
-                    <span>→</span>
-                  </button>
-                </div>
-              `;
-            } else if (futureDay) {
-              actionRow = `
-                <div class="mt-2.5 pt-2.5 border-t flex justify-end" style="border-color: var(--border-color);">
-                  <button onclick="anticipateExerciseToToday('${ex.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95" style="background-color: var(--accent-soft); color: var(--accent-text);">
-                    <span>←</span>
-                    <span>Anticipa ad oggi</span>
-                  </button>
-                </div>
-              `;
-            }
-
-            return `
-              <div class="app-card rounded-2xl p-3.5 transition ${ex.done && !futureDay ? 'opacity-75' : ''}">
-                <div class="flex items-start gap-3">
-                  ${checkControl}
-
-                  <div class="flex-1 min-w-0">
-                    <div onclick="openExerciseModal('${ex.id}')" class="cursor-pointer">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${info.groupName}</span>
-                        <span class="text-[11px] font-medium" style="color: var(--text-muted);">${info.equipmentName}</span>
-                      </div>
-                      <p class="text-sm font-extrabold mt-1 ${ex.done && !futureDay ? 'line-through' : ''}">${info.exerciseName}</p>
-                    </div>
-                    <div class="text-xs font-semibold mt-0.5 flex items-center flex-wrap gap-y-1" style="color: var(--text-muted);">
-                      <span>${ex.s} × ${unitLabel} · ${loadLabel}</span>
-                      ${quickAdjust}
-                      <span class="ml-0.5" style="color: var(--warm-accent);">· ~${info.kcal} kcal</span>
-                    </div>
-                    ${noteHtml}
-                  </div>
-
-                  <button onclick="askDeleteExercise('${ex.id}')" aria-label="Elimina" class="p-1.5 rounded-lg transition hover:opacity-80" style="color: var(--text-faint);">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
-                </div>
-                ${actionRow}
-              </div>
-            `;
-          })
-          .join('');
-      }
-
-      const todayKcal = getDayCalories(0, todayIdx);
-      document.getElementById('header-kcal-badge').textContent = `${todayKcal} kcal oggi`;
-    }
-
-    function toggleExerciseDone(id) {
-      if (isFutureDay(state.activeWeek, state.activeDay)) return;
-
-      const weekKey = state.activeWeek;
-      const list = state.plans[String(weekKey)] || [];
-      const ex = list.find((item) => item.id === id);
-      if (!ex) return;
-
-      ex.done = !ex.done;
-      updateHistoryCaloriesForWeekDay(weekKey, ex.d);
-      saveState();
-      renderPlanView();
-      if (state.activeTab === 'stats') renderStatsView();
-    }
-
-    function moveExerciseToToday(id) {
-      const sourceWeek = state.activeWeek;
-      const sourceList = state.plans[String(sourceWeek)] || [];
-      const idx = sourceList.findIndex((item) => item.id === id);
-      if (idx === -1) return;
-
-      const [ex] = sourceList.splice(idx, 1);
-      const oldDay = ex.d;
-      ex.d = getTodayMondayIndex();
-      ex.done = false;
-      state.plans['0'].push(ex);
-
-      updateHistoryCaloriesForWeekDay(sourceWeek, oldDay);
-      updateHistoryCaloriesForWeekDay(0, getTodayMondayIndex());
-      saveState();
-      renderPlanView();
-      showToast('Esercizio spostato a oggi');
-    }
-
-    function anticipateExerciseToToday(id) {
-      const sourceWeek = state.activeWeek;
-      const sourceList = state.plans[String(sourceWeek)] || [];
-      const idx = sourceList.findIndex((item) => item.id === id);
-      if (idx === -1) return;
-
-      const [ex] = sourceList.splice(idx, 1);
-      ex.d = getTodayMondayIndex();
-      ex.done = false;
-      state.plans['0'].push(ex);
-
-      saveState();
-      renderPlanView();
-      showToast('Esercizio anticipato ad oggi');
-    }
-
-    function copyToNextWeek() {
-      if (state.activeWeek === 1) return;
-      const targetWeek = String(state.activeWeek + 1);
-      const currentList = state.plans[String(state.activeWeek)] || [];
-      state.plans[targetWeek] = currentList.map((ex, i) => ({
-        ...ex,
-        id: 'ex_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
-        done: false
-      }));
-      saveState();
-      showToast(state.activeWeek === -1 ? 'Copiata nella settimana corrente' : 'Copiata nella prossima settimana');
-    }
-
-    // ==================== MODALE ESERCIZIO ====================
-    function openExerciseModal(id = null) {
-      editingExerciseId = id;
-      const groupSel = document.getElementById('form-group');
-      groupSel.innerHTML = TAXONOMY.map((g, idx) => `<option value="${idx}">${g.name}</option>`).join('');
-
-      const eqSel = document.getElementById('form-equipment');
-      eqSel.innerHTML = EQUIPMENT.map((eq, idx) => `<option value="${idx}">${eq}</option>`).join('');
-
-      const customWrap = document.getElementById('custom-ex-picker-wrap');
-      const customSel = document.getElementById('form-custom-select');
-      if (state.customExercises.length > 0 && !id) {
-        customWrap.classList.remove('hidden');
-        customSel.innerHTML =
-          `<option value="">— Seleziona dal catalogo base —</option>` +
-          state.customExercises.map((c) => `<option value="${c.id}">${c.name} (${c.kcal} kcal)</option>`).join('');
-      } else {
-        customWrap.classList.add('hidden');
-        customSel.value = '';
-      }
-
-      if (id) {
-        const list = state.plans[String(state.activeWeek)] || [];
-        const ex = list.find((item) => item.id === id);
-        if (ex) {
-          document.getElementById('modal-ex-title').textContent = 'Modifica esercizio';
-          groupSel.value = ex.g;
-          onGroupChange(true);
-          document.getElementById('form-exercise').value = ex.e;
-          eqSel.value = ex.eq;
-          document.getElementById('form-sets').value = ex.s;
-          document.getElementById('form-reps').value = ex.r;
-          document.getElementById('form-note').value = ex.note || '';
-          const isCardio = TAXONOMY[ex.g]?.isCardio;
-          const displayLoad =
-            state.settings.unitSystem === 'imperial'
-              ? isCardio
-                ? (ex.l * 0.621371).toFixed(1)
-                : Math.round(ex.l * 2.20462)
-              : ex.l;
-          document.getElementById('form-load').value = displayLoad;
-        }
-      } else {
-        document.getElementById('modal-ex-title').textContent = 'Nuovo esercizio';
-        groupSel.value = 0;
-        onGroupChange(false);
-        eqSel.value = 1;
-        document.getElementById('form-sets').value = 3;
-        document.getElementById('form-reps').value = 10;
-        document.getElementById('form-note').value = '';
-        document.getElementById('form-load').value = state.settings.unitSystem === 'imperial' ? 45 : 20;
-      }
-
-      const modal = document.getElementById('exercise-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function onCustomSelectChange() {
-      const cId = document.getElementById('form-custom-select').value;
-      if (!cId) return;
-      const c = state.customExercises.find((item) => item.id === cId);
-      if (!c) return;
-
-      document.getElementById('form-group').value = c.isCardio ? 6 : 0;
-      onGroupChange(true);
-      document.getElementById('form-equipment').value = 7;
-      document.getElementById('form-sets').value = c.sets || 1;
-      document.getElementById('form-reps').value = c.repsOrMins || 60;
-      document.getElementById('form-load').value = c.load || 0;
-    }
-
-    function onGroupChange(preserveValues = false) {
-      const gIdx = parseInt(document.getElementById('form-group').value, 10) || 0;
-      const grp = TAXONOMY[gIdx];
-      const exSel = document.getElementById('form-exercise');
-      exSel.innerHTML = grp.exercises.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
-
-      const isImp = state.settings.unitSystem === 'imperial';
-      document.getElementById('label-reps-mins').textContent = grp.isCardio ? 'Minuti' : 'Ripetizioni';
-      document.getElementById('label-load').textContent = grp.isCardio
-        ? isImp ? 'Liv / mph' : 'Liv / km/h'
-        : isImp ? 'Peso (lb)' : 'Peso (kg)';
-
-      if (grp.isCardio && !preserveValues && !editingExerciseId) {
-        document.getElementById('form-equipment').value = 5;
-        document.getElementById('form-sets').value = 1;
-        document.getElementById('form-reps').value = 20;
-        document.getElementById('form-load').value = isImp ? 5 : 8;
-      }
-    }
-
-    function closeExerciseModal() {
-      const modal = document.getElementById('exercise-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      editingExerciseId = null;
-    }
-
-    function saveExerciseForm() {
-      const g = parseInt(document.getElementById('form-group').value, 10) || 0;
-      const e = parseInt(document.getElementById('form-exercise').value, 10) || 0;
-      const eq = parseInt(document.getElementById('form-equipment').value, 10) || 0;
-      const s = Math.max(1, Math.min(15, parseInt(document.getElementById('form-sets').value, 10) || 3));
-      const r = Math.max(1, Math.min(63, parseInt(document.getElementById('form-reps').value, 10) || 10));
-      const rawLoad = Math.max(0, parseFloat(document.getElementById('form-load').value) || 0);
-      const note = (document.getElementById('form-note').value || '').trim();
-
-      const isCardio = TAXONOMY[g]?.isCardio;
-      const metricLoad =
-        state.settings.unitSystem === 'imperial'
-          ? Math.round(isCardio ? rawLoad / 0.621371 : rawLoad / 2.20462)
-          : Math.round(rawLoad);
-      const l = Math.min(255, metricLoad);
-
-      const selectedCustomId = document.getElementById('form-custom-select')?.value || null;
-      const customObj = selectedCustomId
-        ? state.customExercises.find((item) => item.id === selectedCustomId)
-        : null;
-
-      const weekKey = state.activeWeek;
-      const list = state.plans[String(weekKey)];
-      let affectedDay = state.activeDay;
-
-      if (editingExerciseId) {
-        const idx = list.findIndex((item) => item.id === editingExerciseId);
-        if (idx !== -1) {
-          affectedDay = list[idx].d;
-          list[idx] = { ...list[idx], g, e, eq, s, r, l, note };
-        }
-      } else {
-        const newItem = {
-          id: 'ex_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          d: state.activeDay,
-          g,
-          e,
-          eq,
-          s,
-          r,
-          l,
-          note,
-          done: false
-        };
-        if (customObj) {
-          newItem.customId = customObj.id;
-          newItem.customName = customObj.name;
-          newItem.customKcal = Number(customObj.kcal) || 0;
-        }
-        list.push(newItem);
-      }
-
-      updateHistoryCaloriesForWeekDay(weekKey, affectedDay);
-      saveState();
-      closeExerciseModal();
-      renderPlanView();
-      if (state.activeTab === 'stats') renderStatsView();
-    }
-
-    // ==================== ESERCIZI PERSONALIZZATI ====================
-    function openCustomExercisesModal() {
-      closeSettings();
-      renderCustomExercisesList();
-      const modal = document.getElementById('custom-ex-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeCustomExercisesModal() {
-      const modal = document.getElementById('custom-ex-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function addCustomExercise() {
-      const nameInput = document.getElementById('custom-name');
-      const kcalInput = document.getElementById('custom-kcal');
-      const name = (nameInput.value || nameInput.placeholder || '').trim();
-      const kcal = parseInt(kcalInput.value || kcalInput.placeholder || '0', 10);
-      const isCardio = document.getElementById('custom-type').value === 'cardio';
-      const sets = Math.max(1, parseInt(document.getElementById('custom-sets').value, 10) || 1);
-      const repsOrMins = Math.max(1, parseInt(document.getElementById('custom-reps').value, 10) || 30);
-      const load = Math.max(0, parseInt(document.getElementById('custom-load').value, 10) || 0);
-
-      if (!name || isNaN(kcal) || kcal <= 0) {
-        showToast('Inserisci nome e calorie valide');
-        return;
-      }
-
-      state.customExercises.push({
-        id: 'cust_' + Date.now(),
-        name,
-        kcal,
-        isCardio,
-        sets,
-        repsOrMins,
-        load
-      });
-
-      nameInput.value = '';
-      kcalInput.value = '';
-      saveState();
-      renderCustomExercisesList();
-      showToast('Esercizio personalizzato salvato');
-    }
-
-    function deleteCustomExercise(id) {
-      state.customExercises = state.customExercises.filter((c) => c.id !== id);
-      saveState();
-      renderCustomExercisesList();
-    }
-
-    function renderCustomExercisesList() {
-      const el = document.getElementById('custom-ex-list');
-      if (state.customExercises.length === 0) {
-        el.innerHTML = `<p class="text-xs text-center py-3" style="color: var(--text-muted);">Nessun esercizio custom salvato. Esempio: "Partita di calcetto" (700 kcal).</p>`;
-        return;
-      }
-      el.innerHTML = state.customExercises
-        .map(
-          (c) => `
-          <div class="p-3 rounded-2xl border flex items-center justify-between" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
-            <div>
-              <p class="text-xs font-extrabold">${c.name}</p>
-              <p class="text-[11px]" style="color: var(--text-muted);">${c.isCardio ? 'Cardio / Attività' : 'Forza'} · <span style="color: var(--warm-accent);">${c.kcal} kcal</span></p>
-            </div>
-            <button onclick="deleteCustomExercise('${c.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg" style="color: var(--danger);">Rimuovi</button>
-          </div>
-        `
-        )
-        .join('');
-    }
-
-    // ==================== EXPORT PROMPT AI ====================
-    function summarizeWeekForPrompt(weekKey) {
-      const list = state.plans[String(weekKey)] || [];
-      if (list.length === 0) return 'Nessun esercizio programmato.';
-      return DAYS_FULL.map((dayName, dIdx) => {
-        const items = list.filter((e) => e.d === dIdx);
-        if (items.length === 0) return `${dayName}: Riposo`;
-        const desc = items
-          .map((ex) => {
-            const info = getExerciseDisplayInfo(ex);
-            const unit = info.isCardio ? `${ex.r} min` : `${ex.r} rip`;
-            const mark = ex.done ? '[fatto]' : '[da fare]';
-            const notePart = ex.note ? ` {nota: ${ex.note}}` : '';
-            return `${info.exerciseName} (${ex.s}x${unit}, ${formatLoad(ex.l, info.isCardio)})${notePart} ${mark}`;
-          })
-          .join(', ');
-        return `${dayName}: ${desc}`;
-      }).join('\n');
-    }
-
-    function openAiPromptModal() {
-      closeSettings();
-      const sexLabel = state.profile?.sex === 'F' ? 'donna' : 'uomo';
-      const ageMap = { young: '18-29 anni', adult: '30-49 anni', senior: '50+ anni' };
-      const ageLabel = ageMap[state.profile?.age] || '30-49 anni';
-      const goalLabel = state.profile?.templateTitle || 'Allenamento generale';
-
-      const weightEntries = state.history
-        .filter((h) => h.weight !== null && h.weight !== undefined)
-        .slice(-8)
-        .map((h) => `${formatDateLabel(h.date)}: ${formatWeight(h.weight)}`);
-
-      const promptText = [
-        `Sono ${sexLabel === 'uomo' ? 'un uomo' : 'una donna'} di ${ageLabel}, il mio obiettivo / programma attuale è: ${goalLabel}.`,
-        ``,
-        `Storico pesi recenti:`,
-        weightEntries.length ? weightEntries.join(' | ') : 'Nessuna pesata registrata',
-        ``,
-        `Schedulazione settimana scorsa:`,
-        summarizeWeekForPrompt(-1),
-        ``,
-        `Schedulazione settimana corrente:`,
-        summarizeWeekForPrompt(0),
-        ``,
-        `Sto procedendo bene? Dovrei modificare esercizi, carichi o frequenza in palestra?`
-      ].join('\n');
-
-      document.getElementById('ai-prompt-output').value = promptText;
-      const modal = document.getElementById('ai-prompt-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeAiPromptModal() {
-      const modal = document.getElementById('ai-prompt-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function copyAiPrompt() {
-      const txt = document.getElementById('ai-prompt-output').value;
-      navigator.clipboard.writeText(txt).then(() => {
-        showToast('Prompt copiato negli appunti!');
-      });
-    }
-
-    // ==================== CONFERMA ELIMINAZIONE ====================
-    function askDeleteExercise(id) {
-      deletingExerciseId = id;
-      const list = state.plans[String(state.activeWeek)] || [];
-      const ex = list.find((item) => item.id === id);
-      if (!ex) return;
-
-      const info = getExerciseDisplayInfo(ex);
-      document.getElementById('delete-modal-desc').textContent = `Vuoi eliminare "${info.exerciseName}" dalla scheda?`;
-      const warn = document.getElementById('delete-completed-warning');
-      if (ex.done && !isFutureDay(state.activeWeek, ex.d)) warn.classList.remove('hidden');
-      else warn.classList.add('hidden');
-
-      const modal = document.getElementById('delete-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeDeleteModal() {
-      deletingExerciseId = null;
-      const modal = document.getElementById('delete-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function confirmDeleteExercise() {
-      if (!deletingExerciseId) return;
-      const weekKey = state.activeWeek;
-      const key = String(weekKey);
-      const target = (state.plans[key] || []).find((item) => item.id === deletingExerciseId);
-      const affectedDay = target ? target.d : state.activeDay;
-
-      state.plans[key] = (state.plans[key] || []).filter((item) => item.id !== deletingExerciseId);
-      updateHistoryCaloriesForWeekDay(weekKey, affectedDay);
-      saveState();
-      closeDeleteModal();
-      renderPlanView();
-      if (state.activeTab === 'stats') renderStatsView();
-      showToast('Esercizio eliminato');
-    }
-
-    // ==================== STATISTICHE & GRAFICI ====================
-    function setChartRange(days) {
-      state.chartRange = days;
-      renderStatsView();
-    }
-
-    function toggleWeightInput() {
-      const box = document.getElementById('weight-input-box');
-      box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        const todayISO = getDateISO(0);
-        const entry = state.history.find((h) => h.date === todayISO);
-        const input = document.getElementById('today-weight-input');
-        document.getElementById('weight-unit-badge').textContent =
-          state.settings.unitSystem === 'imperial' ? 'lb' : 'kg';
-
-        if (entry && entry.weight !== null) {
-          input.value =
-            state.settings.unitSystem === 'imperial'
-              ? (entry.weight * 2.20462).toFixed(1)
-              : entry.weight.toFixed(1);
-        }
-        input.focus();
-      }
-    }
-
-    function saveTodayWeight() {
-      const val = parseFloat(document.getElementById('today-weight-input').value);
-      if (isNaN(val) || val <= 0) return;
-
-      const weightKg =
-        state.settings.unitSystem === 'imperial' ? val / 2.20462 : val;
-      const roundedKg = Math.round(weightKg * 10) / 10;
-
-      const todayISO = getDateISO(0);
-      let entry = state.history.find((h) => h.date === todayISO);
-      if (!entry) {
-        state.history.push({ date: todayISO, kcal: getDayCalories(0, getTodayMondayIndex()), weight: roundedKg });
-      } else {
-        entry.weight = roundedKg;
-      }
-
-      saveState();
-      document.getElementById('weight-input-box').classList.add('hidden');
-      renderStatsView();
-      showToast('Peso salvato');
-    }
-
-    function renderStatsView() {
-      updateHistoryCaloriesForWeekDay(0, getTodayMondayIndex());
-
-      [7, 14, 30].forEach((r) => {
-        const btn = document.getElementById(`range-btn-${r}`);
-        if (r === state.chartRange) {
-          btn.style.backgroundColor = 'var(--bg-surface)';
-          btn.style.color = 'var(--text-main)';
-        } else {
-          btn.style.backgroundColor = 'transparent';
-          btn.style.color = 'var(--text-muted)';
-        }
-      });
-
-      const labels = [];
-      const kcalValues = [];
-      const barColors = [];
-      const weightValues = [];
-      const todayISO = getDateISO(0);
-
-      for (let i = state.chartRange - 1; i >= 0; i--) {
-        const iso = getDateISO(-i);
-        labels.push(formatDateLabel(iso));
-
-        const found = state.history.find((h) => h.date === iso);
-        const k = found ? found.kcal || 0 : 0;
-        kcalValues.push(k);
-
-        if (iso === todayISO) {
-          barColors.push('#C86D44');
-        } else if (k > 0) {
-          barColors.push(state.settings.theme === 'dark' ? '#4E9A7E' : '#265947');
-        } else {
-          barColors.push(state.settings.theme === 'dark' ? '#2A2E2B' : '#DFDBD0');
-        }
-
-        if (found && found.weight !== null && found.weight !== undefined) {
-          const wDisplay =
-            state.settings.unitSystem === 'imperial'
-              ? Number((found.weight * 2.20462).toFixed(1))
-              : found.weight;
-          weightValues.push(wDisplay);
-        } else {
-          weightValues.push(null);
-        }
-      }
-
-      const activeDays = kcalValues.filter((v) => v > 0);
-      const avgKcal = activeDays.length
-        ? Math.round(activeDays.reduce((a, b) => a + b, 0) / activeDays.length)
-        : 0;
-      document.getElementById('stat-kcal-summary').textContent =
-        `${avgKcal} kcal/media · ${activeDays.length} gg attivi`;
-
-      const todayEntry = state.history.find((h) => h.date === todayISO);
-      const weightBtn = document.getElementById('btn-log-today-weight');
-      if (todayEntry && todayEntry.weight !== null && todayEntry.weight !== undefined) {
-        weightBtn.textContent = `Modifica peso odierno (${formatWeight(todayEntry.weight)})`;
-      } else {
-        weightBtn.textContent = 'Registra peso oggi';
-      }
-
-      const validWeights = [...state.history].reverse().find((h) => h.weight !== null && h.weight !== undefined);
-      document.getElementById('stat-weight-summary').textContent = validWeights
-        ? formatWeight(validWeights.weight)
-        : 'Nessuna pesata';
-
-      const gridColor = state.settings.theme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
-      const tickColor = state.settings.theme === 'dark' ? '#9FA59F' : '#656C66';
-
-      if (caloriesChartInstance) caloriesChartInstance.destroy();
-      caloriesChartInstance = new Chart(document.getElementById('caloriesChart'), {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            {
-              data: kcalValues,
-              backgroundColor: barColors,
-              borderRadius: 6,
-              maxBarThickness: 18
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 }, maxTicksLimit: 7 } },
-            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 } }, beginAtZero: true }
-          }
-        }
-      });
-
-      if (weightChartInstance) weightChartInstance.destroy();
-      weightChartInstance = new Chart(document.getElementById('weightChart'), {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              data: weightValues,
-              borderColor: state.settings.theme === 'dark' ? '#4E9A7E' : '#265947',
-              backgroundColor: 'rgba(38, 89, 71, 0.12)',
-              borderWidth: 2.5,
-              tension: 0.3,
-              spanGaps: true,
-              pointRadius: 3.5,
-              pointBackgroundColor: '#C86D44'
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 }, maxTicksLimit: 7 } },
-            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 } } }
-          }
-        }
-      });
-    }
-
-    // ==================== CONDIVISIONE & QR ====================
-    function renderShareView() {
-      const names = { '-1': 'Settimana Scorsa', '0': 'Settimana Corrente', '1': 'Prossima Settimana' };
-      document.getElementById('share-week-label').textContent = `Condividi ${names[String(state.activeWeek)]}`;
-
-      const code = encodePlan(state.plans[String(state.activeWeek)] || []);
-      const shareUrl = `${window.location.origin}${window.location.pathname}#plan=${code}`;
-
-      const qrContainer = document.getElementById('qrcode');
-      qrContainer.innerHTML = '';
-      new QRCode(qrContainer, {
-        text: shareUrl,
-        width: 190,
-        height: 190,
-        colorDark: '#1F2421',
-        colorLight: '#FFFFFF',
-        correctLevel: QRCode.CorrectLevel.M
-      });
-    }
-
-    function copyShareText(mode) {
-      const code = encodePlan(state.plans[String(state.activeWeek)] || []);
-      const text =
-        mode === 'link'
-          ? `${window.location.origin}${window.location.pathname}#plan=${code}`
-          : code;
-      navigator.clipboard.writeText(text).then(() => {
-        showToast(mode === 'link' ? 'Link copiato!' : 'Codice copiato!');
-      });
-    }
-
-    function importPlanFromInput() {
-      const raw = document.getElementById('import-code-input').value;
-      const targetWeek = document.getElementById('import-target-week').value;
-      const decoded = decodePlan(raw);
-      if (!decoded || decoded.length === 0) {
-        showToast('Codice o link non valido');
-        return;
-      }
-      state.plans[targetWeek] = decoded;
-      state.activeWeek = parseInt(targetWeek, 10);
-      saveState();
-      document.getElementById('import-code-input').value = '';
-      switchTab('plan');
-      showToast('Scheda importata!');
-    }
-
-    // ==================== IMPOSTAZIONI ====================
-    function applyVisualPreferences() {
-      const html = document.documentElement;
-      if (state.settings.theme === 'dark') {
-        html.classList.add('dark');
-        document.getElementById('meta-theme-color').setAttribute('content', '#151716');
-      } else {
-        html.classList.remove('dark');
-        document.getElementById('meta-theme-color').setAttribute('content', '#265947');
-      }
-
-      html.classList.remove('font-sm', 'font-md', 'font-lg');
-      html.classList.add(`font-${state.settings.fontSize || 'md'}`);
-    }
-
-    function openSettings() {
-      updateSettingsUI();
-      const modal = document.getElementById('settings-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeSettings() {
-      const modal = document.getElementById('settings-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function updateSettingsUI() {
-      const isDark = state.settings.theme === 'dark';
-      document.getElementById('theme-status-label').textContent = isDark
-        ? 'Modalità scura attiva'
-        : 'Modalità chiara attiva';
-      document.getElementById('theme-toggle-icon').textContent = isDark ? '☀️' : '🌙';
-
-      document.getElementById('opt-autocopy-next').checked = !!state.settings.autoCopyNextWeek;
-      document.getElementById('custom-ex-count-label').textContent =
-        state.customExercises.length > 0
-          ? `${state.customExercises.length} salvati · es. "Partita di calcetto"`
-          : 'Crea attività o esercizi con calorie dedicate';
-
-      ['sm', 'md', 'lg'].forEach((sz) => {
-        const btn = document.getElementById(`font-btn-${sz}`);
-        const active = state.settings.fontSize === sz;
-        btn.style.backgroundColor = active ? 'var(--accent-soft)' : 'var(--bg-surface)';
-        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border-color)';
-        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-main)';
-      });
-
-      ['metric', 'imperial'].forEach((u) => {
-        const btn = document.getElementById(`unit-btn-${u}`);
-        const active = state.settings.unitSystem === u;
-        btn.style.backgroundColor = active ? 'var(--accent-soft)' : 'var(--bg-surface)';
-        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border-color)';
-        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-main)';
-      });
-    }
-
-    function toggleTheme() {
-      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
-      applyVisualPreferences();
-      updateSettingsUI();
-      saveState();
-      if (state.activeTab === 'stats') renderStatsView();
-    }
-
-    function setFontSize(sz) {
-      state.settings.fontSize = sz;
-      applyVisualPreferences();
-      updateSettingsUI();
-      saveState();
-    }
-
-    function setUnitSystem(unit) {
-      state.settings.unitSystem = unit;
-      updateSettingsUI();
-      saveState();
-      renderAll();
-    }
-
-    function toggleAutoCopyNext(checked) {
-      state.settings.autoCopyNextWeek = !!checked;
-      saveState();
-      showToast(checked ? 'Auto-copia attivata' : 'Auto-copia disattivata');
-    }
-
-    function exportBackupJSON() {
-      saveState();
-      const payload = { ...state, version: APP_VERSION };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `bitfit-v${APP_VERSION}-backup-${getDateISO(0)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Backup esportato');
-    }
-
-    function importBackupJSON(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (imported && imported.plans) {
-            state = {
-              ...state,
-              ...imported,
-              profile: { ...state.profile, ...(imported.profile || {}) },
-              settings: { ...state.settings, ...(imported.settings || {}) },
-              customExercises: Array.isArray(imported.customExercises) ? imported.customExercises : [],
-              plans: { '-1': [], '0': [], '1': [], ...(imported.plans || {}) },
-              history: Array.isArray(imported.history) ? imported.history : [],
-              initialized: true
-            };
-            restRemainingSec = state.settings.restDefaultSec || 90;
-            applyWeeklyShiftIfNeeded();
-            applyVisualPreferences();
-            saveState();
-            closeSettings();
-            renderAll();
-            showToast('Backup ripristinato!');
-          } else {
-            showToast('File di backup non valido');
-          }
-        } catch (err) {
-          showToast('Errore nella lettura del file');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function resetAllData() {
-      if (!confirm('Vuoi davvero azzerare tutti i dati salvati sul dispositivo?')) return;
-      localStorage.removeItem(STORAGE_KEY);
-      window.location.reload();
-    }
-
-    // ==================== NAVIGAZIONE & INIT ====================
-    function switchTab(tab) {
-      state.activeTab = tab;
-      ['plan', 'stats', 'share'].forEach((t) => {
-        const view = document.getElementById(`view-${t}`);
-        const nav = document.getElementById(`nav-${t}`);
-        if (t === tab) {
-          view.classList.remove('hidden');
-          nav.style.color = 'var(--accent)';
-        } else {
-          view.classList.add('hidden');
-          nav.style.color = 'var(--text-muted)';
-        }
-      });
-
-      if (tab === 'plan') renderPlanView();
-      if (tab === 'stats') renderStatsView();
-      if (tab === 'share') renderShareView();
-    }
-
-    function renderAll() {
-      renderRestTimerUI();
-      switchTab(state.activeTab);
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('opacity-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
-    }
-
-    loadState();
-    applyVisualPreferences();
-    renderAll();
-
-    if (!state.initialized) {
-      openOnboarding(false);
-    }
-  </script>
+  <script src="./app.js"></script>
 </body>
 </html>
