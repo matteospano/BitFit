@@ -108,24 +108,43 @@
 
   <!-- TOP BAR -->
   <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent); border-color: var(--border-color);">
-    <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
+    <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-extrabold text-sm shadow-sm" style="background-color: var(--accent);">
           BF
         </div>
         <span class="font-extrabold tracking-tight text-base">BitFit</span>
       </div>
 
-      <div class="flex items-center gap-2">
-        <span id="header-kcal-badge" class="text-xs font-bold px-2.5 py-1 rounded-full" style="background-color: var(--warm-soft); color: var(--warm-accent);">
+      <div class="flex items-center gap-1.5">
+        <!-- Timer recupero minimalista -->
+        <button id="rest-timer-chip" onclick="toggleRestTimer()" oncontextmenu="cycleRestPreset(event)" title="Tap: avvia/pausa · Doppio tap o tasto destro: cambia durata" class="text-xs font-extrabold px-2.5 py-1 rounded-full border transition active:scale-95 tabular-nums" style="background-color: var(--accent-soft); border-color: transparent; color: var(--accent-text);">
+          ⏱ 90s
+        </button>
+
+        <span id="header-kcal-badge" class="text-xs font-bold px-2.5 py-1 rounded-full tabular-nums" style="background-color: var(--warm-soft); color: var(--warm-accent);">
           0 kcal oggi
         </span>
-        <button onclick="openSettings()" aria-label="Impostazioni" class="w-9 h-9 rounded-xl flex items-center justify-center border transition active:scale-95" style="background-color: var(--bg-elevated); border-color: var(--border-color); color: var(--text-main);">
+
+        <button onclick="openSettings()" aria-label="Impostazioni" class="w-9 h-9 rounded-xl flex items-center justify-center border transition active:scale-95 shrink-0" style="background-color: var(--bg-elevated); border-color: var(--border-color); color: var(--text-main);">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <circle cx="12" cy="12" r="3" />
           </svg>
         </button>
+      </div>
+    </div>
+
+    <!-- Barra rapida presets timer quando attivo o in pausa -->
+    <div id="rest-timer-bar" class="hidden border-t px-4 py-1.5" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+      <div class="max-w-lg mx-auto flex items-center justify-between text-[11px] font-bold">
+        <div class="flex items-center gap-1.5">
+          <span style="color: var(--text-muted);">Recupero:</span>
+          <button onclick="selectRestDuration(60)" id="rest-p-60" class="px-2 py-0.5 rounded-lg border">60s</button>
+          <button onclick="selectRestDuration(90)" id="rest-p-90" class="px-2 py-0.5 rounded-lg border">90s</button>
+          <button onclick="selectRestDuration(120)" id="rest-p-120" class="px-2 py-0.5 rounded-lg border">120s</button>
+        </div>
+        <button onclick="resetRestTimer()" class="text-[11px] font-bold" style="color: var(--text-muted);">Reset</button>
       </div>
     </div>
   </header>
@@ -176,7 +195,6 @@
     <!-- ==================== TAB 2: STATISTICHE ==================== -->
     <section id="view-stats" class="hidden space-y-4">
 
-      <!-- Filtro Periodo -->
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-extrabold tracking-tight">Andamento</h2>
         <div class="inline-flex p-1 rounded-xl border" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
@@ -186,7 +204,6 @@
         </div>
       </div>
 
-      <!-- Card Grafico Calorie -->
       <div class="app-card rounded-2xl p-4 space-y-3">
         <div class="flex items-start justify-between">
           <div>
@@ -203,7 +220,6 @@
         </div>
       </div>
 
-      <!-- Card Grafico Peso Corporeo -->
       <div class="app-card rounded-2xl p-4 space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -304,7 +320,6 @@
       </div>
 
       <div class="space-y-3">
-        <!-- Selezione rapida Esercizio Personalizzato -->
         <div id="custom-ex-picker-wrap" class="hidden">
           <label class="block text-xs font-bold mb-1" style="color: var(--accent-text);">Esercizio personalizzato (opzionale)</label>
           <select id="form-custom-select" onchange="onCustomSelectChange()" class="app-input w-full px-3 py-2 rounded-xl text-xs font-bold"></select>
@@ -339,6 +354,11 @@
             <input type="number" id="form-load" min="0" max="255" value="20" class="app-input w-full px-3 py-2.5 rounded-xl text-sm font-bold text-center" />
           </div>
         </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1" style="color: var(--text-muted);">Nota rapida (opzionale)</label>
+          <input type="text" id="form-note" maxlength="80" class="app-input w-full px-3 py-2 rounded-xl text-xs font-semibold" placeholder="Es. Sedile altezza 4, recupero 90s..." />
+        </div>
       </div>
 
       <div class="flex gap-2.5 pt-2">
@@ -371,13 +391,12 @@
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <h3 class="text-base font-extrabold">Impostazioni</h3>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v0.4</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-muted);">v0.5</span>
         </div>
         <button onclick="closeSettings()" class="w-8 h-8 rounded-full flex items-center justify-center app-subtle text-sm font-bold">✕</button>
       </div>
 
       <div class="space-y-3">
-        <!-- A) Tema Interfaccia -->
         <div class="p-3.5 rounded-2xl border flex items-center justify-between" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Tema interfaccia</p>
@@ -389,7 +408,6 @@
           </button>
         </div>
 
-        <!-- B) Grandezza Font -->
         <div class="p-3.5 rounded-2xl border space-y-2" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <p class="text-xs font-extrabold">Grandezza testo</p>
           <div class="grid grid-cols-3 gap-2">
@@ -399,7 +417,6 @@
           </div>
         </div>
 
-        <!-- C) Unità di misura -->
         <div class="p-3.5 rounded-2xl border space-y-2" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <p class="text-xs font-extrabold">Unità di misura</p>
           <div class="grid grid-cols-2 gap-2">
@@ -408,7 +425,6 @@
           </div>
         </div>
 
-        <!-- Shift Settimanale & Auto-copia -->
         <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Auto-copia settimana successiva</p>
@@ -419,7 +435,6 @@
           </label>
         </div>
 
-        <!-- Esercizi Personalizzati -->
         <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Esercizi personalizzati</p>
@@ -430,7 +445,6 @@
           </button>
         </div>
 
-        <!-- Esporta Prompt AI -->
         <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Esporta prompt per AI</p>
@@ -441,7 +455,6 @@
           </button>
         </div>
 
-        <!-- D) Backup dati sul dispositivo -->
         <div class="p-3.5 rounded-2xl border space-y-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Backup dati sul dispositivo</p>
@@ -458,7 +471,6 @@
           </div>
         </div>
 
-        <!-- E) Rigenera scheda guidata -->
         <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
           <div>
             <p class="text-xs font-extrabold">Rigenera scheda guidata</p>
@@ -469,7 +481,6 @@
           </button>
         </div>
 
-        <!-- F) Azzera tutti i dati locali -->
         <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--danger-soft); border-color: transparent;">
           <div>
             <p class="text-xs font-extrabold" style="color: var(--danger);">Azzera tutti i dati locali</p>
@@ -599,7 +610,7 @@
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold text-white shadow-lg opacity-0 pointer-events-none transition-opacity duration-200" style="background-color: #1F2421;"></div>
 
   <script>
-    const APP_VERSION = '0.4';
+    const APP_VERSION = '0.5';
     const STORAGE_KEY = 'bitfit_app_v4';
 
     const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
@@ -814,7 +825,7 @@
     ];
 
     function getTodayMondayIndex() {
-      const jsDay = new Date().getDay(); // 0=Dom ... 6=Sab
+      const jsDay = new Date().getDay();
       return jsDay === 0 ? 6 : jsDay - 1;
     }
 
@@ -825,10 +836,8 @@
       return d.toISOString().slice(0, 10);
     }
 
-    // Ritorna la data ISO del lunedì della settimana corrente
     function getCurrentMondayISO() {
-      const mondayOffset = -getTodayMondayIndex();
-      return getDateISO(mondayOffset);
+      return getDateISO(-getTodayMondayIndex());
     }
 
     function diffWeeksFromISO(pastMondayISO, currentMondayISO) {
@@ -846,7 +855,7 @@
     }
 
     function formatDateLabel(isoDate) {
-      const [y, m, d] = isoDate.split('-');
+      const [, m, d] = isoDate.split('-');
       if (d === '15') {
         const mIdx = Math.max(0, Math.min(11, parseInt(m, 10) - 1));
         return `15 ${MONTHS_IT[mIdx]}`;
@@ -871,7 +880,8 @@
         theme: 'light',
         fontSize: 'md',
         unitSystem: 'metric',
-        autoCopyNextWeek: false
+        autoCopyNextWeek: false,
+        restDefaultSec: 90
       },
       customExercises: [],
       plans: {
@@ -889,13 +899,102 @@
     let caloriesChartInstance = null;
     let weightChartInstance = null;
 
+    // Stato timer recupero
+    let restRemainingSec = 90;
+    let restRunning = false;
+    let restIntervalId = null;
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
-    // Shift delle 3 settimane all'arrivo di un nuovo lunedì
+    // ==================== TIMER RECUPERO ====================
+    function renderRestTimerUI() {
+      const chip = document.getElementById('rest-timer-chip');
+      const bar = document.getElementById('rest-timer-bar');
+      chip.textContent = restRunning ? `⏱ ${restRemainingSec}s` : `⏱ ${restRemainingSec}s${restRemainingSec !== (state.settings.restDefaultSec || 90) ? ' ⏸' : ''}`;
+
+      if (restRunning || restRemainingSec !== (state.settings.restDefaultSec || 90)) {
+        bar.classList.remove('hidden');
+        chip.style.backgroundColor = 'var(--warm-soft)';
+        chip.style.color = 'var(--warm-accent)';
+      } else {
+        bar.classList.add('hidden');
+        chip.style.backgroundColor = 'var(--accent-soft)';
+        chip.style.color = 'var(--accent-text)';
+      }
+
+      [60, 90, 120].forEach((sec) => {
+        const btn = document.getElementById(`rest-p-${sec}`);
+        if (!btn) return;
+        const active = (state.settings.restDefaultSec || 90) === sec;
+        btn.style.backgroundColor = active ? 'var(--accent-soft)' : 'var(--bg-surface)';
+        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border-color)';
+        btn.style.color = active ? 'var(--accent-text)' : 'var(--text-main)';
+      });
+    }
+
+    function toggleRestTimer() {
+      if (restRunning) {
+        restRunning = false;
+        clearInterval(restIntervalId);
+        renderRestTimerUI();
+        return;
+      }
+
+      if (restRemainingSec <= 0) {
+        restRemainingSec = state.settings.restDefaultSec || 90;
+      }
+      restRunning = true;
+      renderRestTimerUI();
+
+      clearInterval(restIntervalId);
+      restIntervalId = setInterval(() => {
+        restRemainingSec -= 1;
+        if (restRemainingSec <= 0) {
+          restRemainingSec = 0;
+          restRunning = false;
+          clearInterval(restIntervalId);
+          showToast('Recupero terminato!');
+          setTimeout(() => {
+            if (!restRunning && restRemainingSec === 0) {
+              restRemainingSec = state.settings.restDefaultSec || 90;
+              renderRestTimerUI();
+            }
+          }, 1800);
+        }
+        renderRestTimerUI();
+      }, 1000);
+    }
+
+    function cycleRestPreset(event) {
+      if (event) event.preventDefault();
+      const presets = [60, 90, 120];
+      const curr = state.settings.restDefaultSec || 90;
+      const next = presets[(presets.indexOf(curr) + 1) % presets.length];
+      selectRestDuration(next);
+    }
+
+    function selectRestDuration(sec) {
+      restRunning = false;
+      clearInterval(restIntervalId);
+      state.settings.restDefaultSec = sec;
+      restRemainingSec = sec;
+      saveState();
+      renderRestTimerUI();
+      showToast(`Recupero impostato su ${sec}s`);
+    }
+
+    function resetRestTimer() {
+      restRunning = false;
+      clearInterval(restIntervalId);
+      restRemainingSec = state.settings.restDefaultSec || 90;
+      renderRestTimerUI();
+    }
+
+    // ==================== SHIFT SETTIMANALE & COMPATTAMENTO ====================
     function applyWeeklyShiftIfNeeded() {
       const currentMonday = getCurrentMondayISO();
       if (!state.weekAnchorMonday) {
@@ -907,7 +1006,6 @@
       if (elapsedWeeks <= 0) return;
 
       for (let step = 0; step < elapsedWeeks; step++) {
-        // Scarta settimana scorsa (-1), sposta corrente (0) in scorsa (-1), promuove prossima (1) in corrente (0)
         const nextAsCurrent = (state.plans['1'] || []).map((ex) => ({ ...ex }));
         state.plans['-1'] = (state.plans['0'] || []).map((ex) => ({ ...ex }));
         state.plans['0'] = nextAsCurrent;
@@ -926,12 +1024,10 @@
       state.weekAnchorMonday = currentMonday;
     }
 
-    // Compatta misurazioni più vecchie di 3 mesi solari alla media del mese (giorno 15) in fase di scrittura
     function compactOldMeasurements() {
       if (!Array.isArray(state.history) || state.history.length === 0) return;
 
       const now = new Date();
-      // Cutoff mese solare: es. a dicembre (11), 3 mesi solari indietro esclude mesi <= settembre (8)
       const cutoffDate = new Date(now.getFullYear(), now.getMonth() - 3, 1);
       const cutoffYM = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, '0')}`;
 
@@ -988,6 +1084,7 @@
         }
       } catch (e) {}
 
+      restRemainingSec = state.settings.restDefaultSec || 90;
       applyWeeklyShiftIfNeeded();
       state.activeDay = getTodayMondayIndex();
       state.activeWeek = 0;
@@ -1285,6 +1382,7 @@
             s: item.s,
             r: item.r,
             l: calibratedLoad,
+            note: '',
             done: false
           };
         });
@@ -1320,7 +1418,7 @@
       showToast('Scheda generata con successo!');
     }
 
-    // ==================== STATO GIORNO (PASSATO / OGGI / FUTURO) ====================
+    // ==================== STATO GIORNO & MODIFICA RAPIDA ====================
     function isPastDay(weekKey, dayIdx) {
       const todayIdx = getTodayMondayIndex();
       if (weekKey === -1) return true;
@@ -1349,6 +1447,23 @@
     function setDay(d) {
       state.activeDay = d;
       renderPlanView();
+    }
+
+    function adjustExerciseLoad(id, delta) {
+      const weekKey = state.activeWeek;
+      const list = state.plans[String(weekKey)] || [];
+      const ex = list.find((item) => item.id === id);
+      if (!ex) return;
+
+      const info = getExerciseDisplayInfo(ex);
+      const stepMetric = info.isCardio ? 1 : (state.settings.unitSystem === 'imperial' ? 2 : 2.5);
+      const nextVal = Math.max(0, Math.min(255, Math.round(((ex.l || 0) + delta * stepMetric) * 10) / 10));
+      ex.l = Math.round(nextVal);
+
+      updateHistoryCaloriesForWeekDay(weekKey, ex.d);
+      saveState();
+      renderPlanView();
+      if (state.activeTab === 'stats') renderStatsView();
     }
 
     function renderPlanView() {
@@ -1438,6 +1553,17 @@
                   ${ex.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
                  </button>`;
 
+            const quickAdjust = `
+              <div class="inline-flex items-center gap-1 ml-1 align-middle">
+                <button onclick="adjustExerciseLoad('${ex.id}', -1)" aria-label="Diminuisci carico" class="w-5 h-5 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition active:scale-90" style="background-color: var(--bg-elevated); border-color: var(--border-color);">−</button>
+                <button onclick="adjustExerciseLoad('${ex.id}', 1)" aria-label="Aumenta carico" class="w-5 h-5 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition active:scale-90" style="background-color: var(--bg-elevated); border-color: var(--border-color);">+</button>
+              </div>
+            `;
+
+            const noteHtml = ex.note
+              ? `<p class="text-[11px] mt-1 italic truncate" style="color: var(--text-muted);">“${ex.note}”</p>`
+              : '';
+
             let actionRow = '';
             if (pastDay && !ex.done) {
               actionRow = `
@@ -1464,15 +1590,20 @@
                 <div class="flex items-start gap-3">
                   ${checkControl}
 
-                  <div class="flex-1 min-w-0" onclick="openExerciseModal('${ex.id}')">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${info.groupName}</span>
-                      <span class="text-[11px] font-medium" style="color: var(--text-muted);">${info.equipmentName}</span>
+                  <div class="flex-1 min-w-0">
+                    <div onclick="openExerciseModal('${ex.id}')" class="cursor-pointer">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md" style="background-color: var(--accent-soft); color: var(--accent-text);">${info.groupName}</span>
+                        <span class="text-[11px] font-medium" style="color: var(--text-muted);">${info.equipmentName}</span>
+                      </div>
+                      <p class="text-sm font-extrabold mt-1 ${ex.done && !futureDay ? 'line-through' : ''}">${info.exerciseName}</p>
                     </div>
-                    <p class="text-sm font-extrabold mt-1 ${ex.done && !futureDay ? 'line-through' : ''}">${info.exerciseName}</p>
-                    <p class="text-xs font-semibold mt-0.5" style="color: var(--text-muted);">
-                      ${ex.s} × ${unitLabel} · ${loadLabel} · <span style="color: var(--warm-accent);">~${info.kcal} kcal</span>
-                    </p>
+                    <div class="text-xs font-semibold mt-0.5 flex items-center flex-wrap gap-y-1" style="color: var(--text-muted);">
+                      <span>${ex.s} × ${unitLabel} · ${loadLabel}</span>
+                      ${quickAdjust}
+                      <span class="ml-0.5" style="color: var(--warm-accent);">· ~${info.kcal} kcal</span>
+                    </div>
+                    ${noteHtml}
                   </div>
 
                   <button onclick="askDeleteExercise('${ex.id}')" aria-label="Elimina" class="p-1.5 rounded-lg transition hover:opacity-80" style="color: var(--text-faint);">
@@ -1587,6 +1718,7 @@
           eqSel.value = ex.eq;
           document.getElementById('form-sets').value = ex.s;
           document.getElementById('form-reps').value = ex.r;
+          document.getElementById('form-note').value = ex.note || '';
           const isCardio = TAXONOMY[ex.g]?.isCardio;
           const displayLoad =
             state.settings.unitSystem === 'imperial'
@@ -1603,6 +1735,7 @@
         eqSel.value = 1;
         document.getElementById('form-sets').value = 3;
         document.getElementById('form-reps').value = 10;
+        document.getElementById('form-note').value = '';
         document.getElementById('form-load').value = state.settings.unitSystem === 'imperial' ? 45 : 20;
       }
 
@@ -1659,6 +1792,7 @@
       const s = Math.max(1, Math.min(15, parseInt(document.getElementById('form-sets').value, 10) || 3));
       const r = Math.max(1, Math.min(63, parseInt(document.getElementById('form-reps').value, 10) || 10));
       const rawLoad = Math.max(0, parseFloat(document.getElementById('form-load').value) || 0);
+      const note = (document.getElementById('form-note').value || '').trim();
 
       const isCardio = TAXONOMY[g]?.isCardio;
       const metricLoad =
@@ -1680,7 +1814,7 @@
         const idx = list.findIndex((item) => item.id === editingExerciseId);
         if (idx !== -1) {
           affectedDay = list[idx].d;
-          list[idx] = { ...list[idx], g, e, eq, s, r, l };
+          list[idx] = { ...list[idx], g, e, eq, s, r, l, note };
         }
       } else {
         const newItem = {
@@ -1692,6 +1826,7 @@
           s,
           r,
           l,
+          note,
           done: false
         };
         if (customObj) {
@@ -1795,7 +1930,8 @@
             const info = getExerciseDisplayInfo(ex);
             const unit = info.isCardio ? `${ex.r} min` : `${ex.r} rip`;
             const mark = ex.done ? '[fatto]' : '[da fare]';
-            return `${info.exerciseName} (${ex.s}x${unit}, ${formatLoad(ex.l, info.isCardio)}) ${mark}`;
+            const notePart = ex.note ? ` {nota: ${ex.note}}` : '';
+            return `${info.exerciseName} (${ex.s}x${unit}, ${formatLoad(ex.l, info.isCardio)})${notePart} ${mark}`;
           })
           .join(', ');
         return `${dayName}: ${desc}`;
@@ -2226,6 +2362,7 @@
               history: Array.isArray(imported.history) ? imported.history : [],
               initialized: true
             };
+            restRemainingSec = state.settings.restDefaultSec || 90;
             applyWeeklyShiftIfNeeded();
             applyVisualPreferences();
             saveState();
@@ -2269,6 +2406,7 @@
     }
 
     function renderAll() {
+      renderRestTimerUI();
       switchTab(state.activeTab);
     }
 

@@ -1,7 +1,7 @@
 {
   "name": "BitFit — Scheda Palestra",
   "short_name": "BitFit",
-  "description": "Scheda di allenamento settimanale offline e condivisione rapida via QR.",
+  "description": "Scheda di allenamento settimanale offline e condivisione rapida via QR --v0.5",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

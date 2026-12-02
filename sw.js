@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bitfit-pwa-v1';
+const CACHE_NAME = 'bitfit-pwa-v05';
 const ASSETS = [
   './',
   './index.html',
