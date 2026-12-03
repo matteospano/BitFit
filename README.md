@@ -2,6 +2,8 @@
 
 **BitFit** è una Progressive Web App (PWA) mobile-first per creare e seguire una scheda di allenamento settimanale. Non richiede account, backend o database remoto: schede, preferenze e storico restano salvati nel browser sul dispositivo.
 
+![Icona BitFit](icon-192.png)
+
 ## Demo
 
 - **App live:** [matteospano.github.io/BitFit](https://matteospano.github.io/BitFit/)
