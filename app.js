@@ -1746,6 +1746,7 @@ function onPlanIoChange() {
   const importStage = document.getElementById('plan-import-stage');
   const rightBtnExport = document.getElementById('plan-io-right-btn-export');
   const rightBtnImport = document.getElementById('plan-io-right-btn-import');
+  const leftBtnCopyName = document.getElementById('plan-io-left-btn-code');
 
   if (mode === 'import') {
     phraseEl.textContent = 'scheda in settimana';
@@ -1753,12 +1754,14 @@ function onPlanIoChange() {
     importStage.classList.remove('hidden');
     rightBtnExport.classList.add('hidden');
     rightBtnImport.classList.remove('hidden');
+    leftBtnCopyName.classList.add('hidden');
   } else {
     phraseEl.textContent = 'scheda da settimana';
     exportStage.classList.remove('hidden');
     importStage.classList.add('hidden');
     rightBtnExport.classList.remove('hidden');
     rightBtnImport.classList.add('hidden');
+    leftBtnCopyName.classList.remove('hidden');
     renderPlanQr();
   }
 }
