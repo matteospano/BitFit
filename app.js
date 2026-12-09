@@ -1,5 +1,23 @@
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.05';
 const STORAGE_KEY = 'bitfit_app_v4';
+
+const SHARE_APPS = {
+  bitfit: {
+    label: 'BitFit',
+    code: 'BitFit',
+    url: 'https://matteospano.github.io/BitFit'
+  },
+  park: {
+    label: 'Park&Holidays',
+    code: 'Radar-park-and-holidays',
+    url: 'https://matteospano.github.io/Radar-park-and-holidays'
+  },
+  council: {
+    label: 'Council AI',
+    code: 'Ai-chat-arbiter',
+    url: 'https://matteospano.github.io/Ai-chat-arbiter/'
+  }
+};
 
 const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 const DAYS_FULL = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
@@ -247,8 +265,6 @@ let deletingExerciseId = null;
 let isRegeneratingMode = false;
 let caloriesChartInstance = null;
 let weightChartInstance = null;
-
-// ID della card con azione armata al click sulle calorie su mobile
 let armedActionExerciseId = null;
 
 // Stato timer recupero
@@ -262,7 +278,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Reset azione armata se si clicca fuori dal bottone/calorie
 document.addEventListener('click', (e) => {
   if (!armedActionExerciseId) return;
   if (!e.target.closest('.corner-action-btn') && !e.target.closest('.corner-kcal-label')) {
@@ -513,7 +528,6 @@ function getExerciseDisplayInfo(ex) {
   if (ex.customId) {
     const c = state.customExercises.find((item) => item.id === ex.customId);
     if (c) {
-      // Punto 9: es. partita di calcetto con 2 "ripetizioni" (tempi) da 350 kcal -> 700 kcal
       const unitKcal = Number(c.kcal) || 0;
       const mult = ex.s > 1 ? ex.s : 1;
       return {
@@ -941,7 +955,6 @@ function renderPlanView() {
         const unitLabel = info.isCardio ? `${ex.r} min` : `${ex.r} rip`;
         const loadLabel = formatLoad(ex.l, info.isCardio);
 
-        // Colonna 1: spunta grande in alto, - e + invertiti e uniti a pillola sotto
         const checkControl = futureDay
           ? `<span class="w-7 h-7 rounded-lg border flex items-center justify-center opacity-35" style="border-color: var(--border-strong); color: var(--text-faint);">·</span>`
           : `<button onclick="toggleExerciseDone('${ex.id}')" aria-label="Segna completato" class="w-7 h-7 rounded-lg border-2 flex items-center justify-center transition active:scale-90" style="background-color: ${ex.done ? 'var(--accent)' : 'transparent'}; border-color: ${ex.done ? 'var(--accent)' : 'var(--border-strong)'}; color: #fff;">
@@ -962,7 +975,6 @@ function renderPlanView() {
           </div>
         `;
 
-        // Colonna 2: info allineate a sinistra + nota eventuale compatta
         const noteHtml = ex.note
           ? `<p class="text-[11px] mt-0.5 italic truncate" style="color: var(--text-muted);">“${ex.note}”</p>`
           : '';
@@ -981,7 +993,6 @@ function renderPlanView() {
           </div>
         `;
 
-        // Colonna 3: cestino in alto, vuoto centrale, kcal allineate in basso con pillola -|+
         const canShift = (pastDay && !ex.done) || futureDay;
         const armedClass = armedActionExerciseId === ex.id && canShift ? 'is-armed' : '';
 
@@ -1226,7 +1237,7 @@ function onCustomSelectChange() {
   onGroupChange(true);
   document.getElementById('form-equipment').value = 7;
   document.getElementById('form-sets').value = c.sets || 1;
-  document.getElementById('form-reps').value = c.repsOrMins || 60;
+  document.getElementById('form-reps').value = c.repsOrMins || 45;
   document.getElementById('form-load').value = c.load || 0;
 }
 
@@ -1338,7 +1349,7 @@ function addCustomExercise() {
   const kcal = parseInt(kcalInput.value || kcalInput.placeholder || '0', 10);
   const isCardio = document.getElementById('custom-type').value === 'cardio';
   const sets = Math.max(1, parseInt(document.getElementById('custom-sets').value, 10) || 1);
-  const repsOrMins = Math.max(1, parseInt(document.getElementById('custom-reps').value, 10) || 30);
+  const repsOrMins = Math.max(1, parseInt(document.getElementById('custom-reps').value, 10) || 45);
   const load = Math.max(0, parseInt(document.getElementById('custom-load').value, 10) || 0);
 
   if (!name || isNaN(kcal) || kcal <= 0) {
@@ -1372,7 +1383,7 @@ function deleteCustomExercise(id) {
 function renderCustomExercisesList() {
   const el = document.getElementById('custom-ex-list');
   if (state.customExercises.length === 0) {
-    el.innerHTML = `<p class="text-xs text-center py-3" style="color: var(--text-muted);">Nessun esercizio custom salvato. Esempio: "Partita di calcetto" (350 kcal per tempo).</p>`;
+    el.innerHTML = `<p class="text-xs text-center py-3" style="color: var(--text-muted);">Nessun esercizio custom salvato. Esempio: "Partita di calcetto" (350 kcal × 2 tempi).</p>`;
     return;
   }
   el.innerHTML = state.customExercises
@@ -1677,54 +1688,109 @@ function renderStatsView() {
   });
 }
 
-// ==================== CONDIVISIONE & QR ====================
-function getSelectedShareWeek() {
-  const sel = document.getElementById('share-week-select');
-  return sel ? sel.value : String(state.activeWeek);
+// ==================== CONDIVISIONE APP & SCHEDA ====================
+function getSelectedShareAppObj() {
+  const key = document.getElementById('share-app-select')?.value || 'bitfit';
+  return SHARE_APPS[key] || SHARE_APPS.bitfit;
 }
 
-function onShareWeekChange() {
-  renderQrForSelectedWeek();
-}
-
-function renderQrForSelectedWeek() {
-  const weekKey = getSelectedShareWeek();
-  const code = encodePlan(state.plans[weekKey] || []);
-  const shareUrl = `${window.location.origin}${window.location.pathname}#plan=${code}`;
-
-  const qrContainer = document.getElementById('qrcode');
-  qrContainer.innerHTML = '';
-  new QRCode(qrContainer, {
-    text: shareUrl,
-    width: 190,
-    height: 190,
+function renderAppQr() {
+  const appObj = getSelectedShareAppObj();
+  const qrEl = document.getElementById('qrcode-app');
+  if (!qrEl) return;
+  qrEl.innerHTML = '';
+  new QRCode(qrEl, {
+    text: appObj.url,
+    width: 184,
+    height: 184,
     colorDark: '#1F2421',
     colorLight: '#FFFFFF',
     correctLevel: QRCode.CorrectLevel.M
   });
 }
 
-function renderShareView() {
-  const sel = document.getElementById('share-week-select');
-  if (sel) sel.value = String(state.activeWeek);
-  renderQrForSelectedWeek();
+function onShareAppChange() {
+  renderAppQr();
 }
 
-function copyShareText(mode) {
-  const weekKey = getSelectedShareWeek();
+function copyAppShareText(mode) {
+  const appObj = getSelectedShareAppObj();
+  const textToCopy = mode === 'link' ? appObj.url : appObj.code;
+  navigator.clipboard.writeText(textToCopy).then(() => {
+    showToast(mode === 'link' ? `Link ${appObj.label} copiato!` : `Codice ${appObj.label} copiato!`);
+  });
+}
+
+function renderPlanQr() {
+  const weekKey = document.getElementById('plan-io-week')?.value || '0';
+  const code = encodePlan(state.plans[weekKey] || []);
+  const shareUrl = `${window.location.origin}${window.location.pathname}#plan=${code}`;
+
+  const qrEl = document.getElementById('qrcode-plan');
+  if (!qrEl) return;
+  qrEl.innerHTML = '';
+  new QRCode(qrEl, {
+    text: shareUrl,
+    width: 176,
+    height: 176,
+    colorDark: '#1F2421',
+    colorLight: '#FFFFFF',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+}
+
+function onPlanIoChange() {
+  const mode = document.getElementById('plan-io-mode')?.value || 'export';
+  const phraseEl = document.getElementById('plan-io-phrase');
+  const exportStage = document.getElementById('plan-export-stage');
+  const importStage = document.getElementById('plan-import-stage');
+  const rightBtnExport = document.getElementById('plan-io-right-btn-export');
+  const rightBtnImport = document.getElementById('plan-io-right-btn-import');
+  const leftCodeBtn = document.getElementById('plan-io-left-btn-code');
+  const leftSpacer = document.getElementById('plan-io-left-spacer');
+
+  if (mode === 'import') {
+    phraseEl.textContent = 'scheda in settimana';
+    exportStage.classList.add('hidden');
+    importStage.classList.remove('hidden');
+    rightBtnExport.classList.add('hidden');
+    rightBtnImport.classList.remove('hidden');
+    if (leftCodeBtn) leftCodeBtn.classList.add('hidden');
+    if (leftSpacer) leftSpacer.classList.remove('hidden');
+  } else {
+    phraseEl.textContent = 'scheda da settimana';
+    exportStage.classList.remove('hidden');
+    importStage.classList.add('hidden');
+    rightBtnExport.classList.remove('hidden');
+    rightBtnImport.classList.add('hidden');
+    if (leftCodeBtn) leftCodeBtn.classList.remove('hidden');
+    if (leftSpacer) leftSpacer.classList.add('hidden');
+    renderPlanQr();
+  }
+}
+
+function renderShareView() {
+  const weekSel = document.getElementById('plan-io-week');
+  if (weekSel) weekSel.value = String(state.activeWeek);
+  renderAppQr();
+  onPlanIoChange();
+}
+
+function copyPlanShareText(mode) {
+  const weekKey = document.getElementById('plan-io-week')?.value || '0';
   const code = encodePlan(state.plans[weekKey] || []);
   const text =
     mode === 'link'
       ? `${window.location.origin}${window.location.pathname}#plan=${code}`
       : code;
   navigator.clipboard.writeText(text).then(() => {
-    showToast(mode === 'link' ? 'Link copiato!' : 'Codice copiato!');
+    showToast(mode === 'link' ? 'Link scheda copiato!' : 'Codice scheda copiato!');
   });
 }
 
 function importPlanFromInput() {
   const raw = document.getElementById('import-code-input').value;
-  const targetWeek = document.getElementById('import-target-week').value;
+  const targetWeek = document.getElementById('plan-io-week').value;
   const decoded = decodePlan(raw);
   if (!decoded || decoded.length === 0) {
     showToast('Codice o link non valido');
