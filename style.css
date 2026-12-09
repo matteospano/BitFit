@@ -77,9 +77,18 @@ body {
   border-color: var(--accent);
 }
 
-#qrcode img, #qrcode canvas {
+#qrcode-app img, #qrcode-app canvas,
+#qrcode-plan img, #qrcode-plan canvas {
   margin: 0 auto;
   border-radius: 14px;
+}
+
+/* Area centrale fissa per preservare la forma della card tra Esporta e Importa */
+.plan-io-stage {
+  min-height: 214px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Pillola - | + unita senza spazio intermedio */
@@ -123,7 +132,6 @@ body {
   display: none;
 }
 
-/* Desktop: compare on hover sopra l'angolo in basso a destra */
 @media (hover: hover) {
   .ex-card:hover .corner-kcal-label {
     opacity: 0;
@@ -134,7 +142,6 @@ body {
   }
 }
 
-/* Mobile / click sulle calorie: quando armato, mostra il bottone al posto delle calorie */
 .ex-card.is-armed .corner-kcal-label {
   display: none;
 }
