@@ -237,11 +237,10 @@
 
         <!-- Barra azioni inferiore a forma fissa -->
         <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <div>
-            <button id="plan-io-left-btn-code" onclick="copyPlanShareText('code')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition active:scale-95" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
-              Copia codice
-            </button>
-          </div>
+          <div id="plan-io-left-spacer" class="hidden"></div>
+          <button id="plan-io-left-btn-code" onclick="copyPlanShareText('code')" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition active:scale-95" style="background-color: var(--bg-elevated); border-color: var(--border-color);">
+            Copia codice
+          </button>
 
           <button id="plan-io-right-btn-export" onclick="copyPlanShareText('link')" class="py-2.5 px-3 rounded-xl text-xs font-bold text-white transition active:scale-95" style="background-color: var(--accent);">
             Copia link
