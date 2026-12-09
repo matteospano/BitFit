@@ -1746,7 +1746,8 @@ function onPlanIoChange() {
   const importStage = document.getElementById('plan-import-stage');
   const rightBtnExport = document.getElementById('plan-io-right-btn-export');
   const rightBtnImport = document.getElementById('plan-io-right-btn-import');
-  const leftBtnCopyName = document.getElementById('plan-io-left-btn-code');
+  const leftCodeBtn = document.getElementById('plan-io-left-btn-code');
+  const leftSpacer = document.getElementById('plan-io-left-spacer');
 
   if (mode === 'import') {
     phraseEl.textContent = 'scheda in settimana';
@@ -1754,14 +1755,16 @@ function onPlanIoChange() {
     importStage.classList.remove('hidden');
     rightBtnExport.classList.add('hidden');
     rightBtnImport.classList.remove('hidden');
-    leftBtnCopyName.classList.add('hidden');
+    if (leftCodeBtn) leftCodeBtn.classList.add('hidden');
+    if (leftSpacer) leftSpacer.classList.remove('hidden');
   } else {
     phraseEl.textContent = 'scheda da settimana';
     exportStage.classList.remove('hidden');
     importStage.classList.add('hidden');
     rightBtnExport.classList.remove('hidden');
     rightBtnImport.classList.add('hidden');
-    leftBtnCopyName.classList.remove('hidden');
+    if (leftCodeBtn) leftCodeBtn.classList.remove('hidden');
+    if (leftSpacer) leftSpacer.classList.add('hidden');
     renderPlanQr();
   }
 }
